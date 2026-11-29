@@ -29,7 +29,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .primary{background:#1769d2;color:white}.green{background:#16835d;color:white}.danger{background:#fff0f0;color:#b42318}
 .small{font-size:12px;color:#667085}.items{width:100%;border-collapse:collapse;margin-top:10px}
 .items th,.items td{border:1px solid #d8dee8;padding:7px}.items th{background:#f2f5f9;font-size:13px}
-.items input{border:0;padding:7px;min-width:0}.items .iname{width:100%;min-width:360px;border:2px solid #64748b!important;border-radius:8px;background:#fff;padding:10px 11px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06)}.items .iname:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb!important}.items td:first-child{min-width:340px}.items td:nth-child(2){min-width:420px}.items .qty{width:100px;border:2px solid #94a3b8;border-radius:7px;background:#fff;padding:8px 7px;text-align:center;font-weight:700}.items .qty:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb}
+.items input{border:0;padding:7px;min-width:0}.items .iname{display:block;width:100%;min-width:0!important;min-height:44px;height:44px;max-width:100%;border:2px solid #64748b!important;border-radius:8px;background:#fff;padding:10px 11px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06);font:inherit;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;resize:none;overflow:hidden}.items .iname:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb!important}.items td:first-child{min-width:340px}.items td:nth-child(2){min-width:420px}.items .qty{width:100px;border:2px solid #94a3b8;border-radius:7px;background:#fff;padding:8px 7px;text-align:center;font-weight:700}.items .qty:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.items{table-layout:auto}.items td{vertical-align:top}.db-controls{min-width:320px}.items .db-search{display:block;width:100%;box-sizing:border-box;border:2px solid #94a3b8!important;border-radius:8px;background:#fff;padding:11px 12px;margin:0 0 8px;font-size:15px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06)}.items .db-search::placeholder{color:#64748b;opacity:1}.items .db-search:focus{outline:3px solid rgba(59,130,246,.2);border-color:#2563eb!important}.items .db-result{font-size:13px}.items .db-help{margin:4px 0 8px;color:#667085;font-size:11px}
 .supplierlist{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .supplierchip{padding:6px 10px;background:#eef4ff;border-radius:20px;font-size:12px}
@@ -372,6 +372,8 @@ function buildDbItemDisplayName(item){
  if(code && !base.includes(normalizeSearchText(code)))parts.push(code);
  return parts.filter(Boolean).join(' ');
 }
+function resizeItemName(el){if(!el)return;el.style.height='44px';el.style.height=Math.max(44,el.scrollHeight)+'px';}
+function setItemName(row,value){const el=row?.querySelector('.iname');if(!el)return;el.value=value??'';resizeItemName(el);}
 function addItem(name='',qty=''){
  const previous=$('itemRows').lastElementChild;
  const keepMaker=previous?.querySelector('.db-maker')?.value||'';
@@ -384,8 +386,9 @@ function addItem(name='',qty=''){
  <select class="db-maker"><option value="">メーカーを選択</option>${DB_MAKERS.map(m=>`<option value="${esc(m)}">${esc(makerLabel(m))}</option>`).join('')}</select>
  <select class="db-product" disabled><option value="">先にメーカーを選択</option></select>
  <select class="db-variant" disabled><option value="">バリエーション</option></select>
- </div></td><td><input class="iname" placeholder="商品名・規格（手入力OK）" value="${esc(name)}"></td><td><input class="qty" type="number" min="0" step="any" value="${esc(qty)}"></td><td><button class="danger" onclick="this.closest('tr').remove()">×</button></td>`;
+ </div></td><td><textarea class="iname" rows="1" placeholder="商品名・規格（手入力OK）">${esc(name)}</textarea></td><td><input class="qty" type="number" min="0" step="any" value="${esc(qty)}"></td><td><button class="danger" onclick="this.closest('tr').remove()">×</button></td>`;
  $('itemRows').appendChild(tr);
+ const nameField=tr.querySelector('.iname');resizeItemName(nameField);nameField.addEventListener('input',()=>resizeItemName(nameField));
  const search=tr.querySelector('.db-search'),result=tr.querySelector('.db-result'),maker=tr.querySelector('.db-maker'),product=tr.querySelector('.db-product'),variant=tr.querySelector('.db-variant');
  function fillProducts(selected=''){
   const arr=[...new Set(PRODUCT_DB.filter(x=>x.maker===maker.value).map(x=>x.name))].sort((a,b)=>a.localeCompare(b,'ja'));
@@ -425,7 +428,7 @@ function addItem(name='',qty=''){
    p.code===matchedItem.code&&p.kind===matchedItem.kind&&p.size===matchedItem.size
   )):-1;
   fillVariants(variantIndex,variantCodeFilter);
-  tr.querySelector('.iname').value=buildDbItemDisplayName(matchedItem);
+  setItemName(tr,buildDbItemDisplayName(matchedItem));
   applyMakerToSupplier(makerKey,false);
  }
  function showSearch(){
@@ -455,7 +458,7 @@ function addItem(name='',qty=''){
  product.addEventListener('change',()=>{variantCodeFilter='';fillVariants(-1,'')});
  variant.addEventListener('change',()=>{
   const x=variant._rows?.[Number(variant.value)];
-  if(x)tr.querySelector('.iname').value=buildDbItemDisplayName(x);
+  if(x)setItemName(tr,buildDbItemDisplayName(x));
  });
  if(keepMaker){
   maker.value=keepMaker;
@@ -478,7 +481,7 @@ function addItem(name='',qty=''){
       || norm([y.kind,y.size,y.code].filter(Boolean).join(' / '))===norm(variantText)
       || norm([y.kind,y.size,y.code].filter(Boolean).join(' '))===norm(variantText));
    }
-   if(vi>=0){variant.value=String(vi);const y=variants[vi];tr.querySelector('.iname').value=buildDbItemDisplayName(y);}
+   if(vi>=0){variant.value=String(vi);const y=variants[vi];setItemName(tr,buildDbItemDisplayName(y));}
   }
  };
 }
@@ -791,7 +794,7 @@ function addUsualItemToOrder(index){
   return !name&&!quantity;
  });
  if(!tr){addItem(rowName,'');tr=$('itemRows').lastElementChild;}
- else tr.querySelector('.iname').value=rowName;
+ else setItemName(tr,rowName);
  const maker=tr?.querySelector('.db-maker');
  if(maker){
   if(dbItem){
