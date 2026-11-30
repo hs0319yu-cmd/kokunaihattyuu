@@ -539,7 +539,31 @@ function renderHistory(){
  }
  const maker=supplierFilter?.value||'all';
  const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.map(i=>i.name)].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${esc(it.qty)}</td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+ $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+}
+async function editHistoryQuantity(oid,iid){
+  const order=orders.find(o=>String(o.id)===String(oid));
+  const item=order&&order.items.find(i=>String(i.id)===String(iid));
+  if(!item)return;
+  const previous=String(item.qty==null?'':item.qty);
+  const entered=prompt('変更後の数量を入力してください。',previous);
+  if(entered===null)return;
+  const quantity=entered.trim();
+  if(!quantity){alert('数量を入力してください。');return;}
+  if(quantity===previous.trim()){return;}
+  if(!confirm('本当に数量変更してよろしいですか？\\n\\n商品：'+item.name+'\\n変更前：'+(previous||'未入力')+'\\n変更後：'+quantity+'\\n\\nこの内容を全員の共有履歴に保存します。'))return;
+  setSharedStatus('数量を共有履歴へ保存しています…');
+  try{
+    const data=await apiCall('setQuantity',{orderId:oid,itemId:iid,quantity:quantity});
+    if(data&&data.orders)orders=data.orders;
+    else item.qty=quantity;
+    saveSharedCache();
+    renderHistory();
+    setSharedStatus('数量を変更し、全員の共有履歴に保存しました');
+  }catch(e){
+    alert('数量を変更できませんでした。元の数量は変更されていません。\\n'+e.message);
+    setSharedStatus('数量変更に失敗しました');
+  }
 }
 async function setReceived(oid,iid,v){
   const received=v==='1';
