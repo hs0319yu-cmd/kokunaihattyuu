@@ -559,44 +559,59 @@ async function setReceived(oid,iid,v){
     setSharedStatus('入荷状況の更新に失敗しました');
   }
 }
+function normalizeHistoryOrderDate(value){
+  const raw=String(value||'').trim();
+  if(!raw)return '';
+  // 保存済みの YYYY-MM-DD はそのまま使用する。
+  const iso=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(iso)return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+  // 旧履歴に Date.toString() 形式で保存された日付も YYYY-MM-DD に統一。
+  const d=new Date(raw);
+  if(!Number.isNaN(d.getTime())){
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  return raw;
+}
 function historyPrintMarkup(o){
   const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??''}));
+  const date=normalizeHistoryOrderDate(o.date||o.createdAt);
   const blank=Math.max(1,5-rows.length);
-  return `<div class="history-print-page"><h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(o.date||'')}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div></div>`;
+  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
 }
-async function printHistoryOrder(orderId,mode){
+function historyPrintStyles(){
+  // 「PDFで保存」と同じ幅・余白・表・赤い社判のデザインを共用。
+  return `<style>
+  @page{size:A4 portrait;margin:8mm}
+  body{margin:0;color:#111;background:#fff;font-family:"Yu Gothic","Meiryo",sans-serif}
+  .history-pdf-sheet{box-sizing:border-box;width:720px;max-width:720px;padding:22px 24px;background:#fff;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+  h1{text-align:center;font-size:21px;border-bottom:2px solid #111;padding-bottom:5px;margin:0 0 10px}
+  .phead{display:flex;justify-content:space-between;gap:12px;margin:9px 0}
+  .pbox{padding:4px 0;min-height:0;display:flex;align-items:center;min-width:0}
+  .p-recipient{display:inline-block;font-size:23px;line-height:1.1;margin-bottom:3px}
+  .pitems{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px}
+  .pitems th,.pitems td{border:1px solid #111;padding:5px 6px;font-size:11px;line-height:1.2;overflow-wrap:anywhere;word-break:break-word}
+  .pitems th{background:#eee}
+  .pitems th:first-child,.pitems td:first-child{font-size:12px;width:24%}
+  .pitems th:nth-child(2),.pitems td:nth-child(2){width:62%}
+  .pitems th:last-child,.pitems td:last-child{width:14%;white-space:nowrap}
+  .pnote{box-sizing:border-box;width:100%;border:1px solid #111;padding:7px;min-height:42px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid;page-break-inside:avoid}
+  .psign{text-align:right;line-height:1.4;font-size:11px;max-width:100%;overflow-wrap:anywhere}
+  .psign .company{font-size:14px;font-weight:700;color:#a00000;border:2px solid #a00000;display:inline-block;padding:4px 7px;margin-bottom:4px;letter-spacing:.05em}
+  .psign strong{font-size:12px}
+  @media print{html,body{width:100%;margin:0}.history-pdf-sheet{break-inside:auto}.pitems tr{break-inside:avoid;page-break-inside:avoid}}
+  </style>`;
+}
+function printHistoryOrder(orderId,mode){
   const o=orders.find(x=>String(x.id)===String(orderId));
   if(!o){alert('注文履歴が見つかりません。');return;}
-  const markup=historyPrintMarkup(o);
-  const filename=('注文書_'+String(o.id||'履歴')).replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
-  const css=`<style>
-  @page{size:A4 portrait;margin:8mm}body{margin:0;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:9pt;line-height:1.15}
-  .history-print-page{box-sizing:border-box;width:100%;padding:0;background:#fff}h1{text-align:center;font-size:18pt;border-bottom:1.5px solid #000;padding-bottom:4px;margin:0 0 8px}
-  .phead{display:flex;justify-content:space-between;margin:8px 0}.pbox{padding:5px 0;display:flex;align-items:center}.p-recipient{display:inline-block;font-size:20pt;line-height:1.1}
-  .pitems{width:100%;border-collapse:collapse;margin-top:8px}.pitems th{background:#eee}.pitems th,.pitems td{border:1px solid #000;padding:4px 5px;font-size:8.5pt}
-  .pitems th:first-child,.pitems td:first-child{width:75%}.pitems th:last-child,.pitems td:last-child{width:25%}
-  .pnote{border:1px solid #000;padding:7px;min-height:42px;margin-top:10px;white-space:pre-wrap}
-  .pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid}.psign{text-align:right;line-height:1.4;font-size:9pt}.company{font-size:12pt;font-weight:bold}
-  @media print{.history-print-page{break-inside:auto}.pitems tr{break-inside:avoid;page-break-inside:avoid}}
-  </style>`;
-  if(mode==='pdf'){
-    if(typeof html2pdf==='undefined'){alert('PDF作成ライブラリを読み込めませんでした。通信環境を確認してください。');return;}
-    const render=document.createElement('div');
-    render.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;';
-    render.innerHTML=css+markup;document.body.appendChild(render);
-    try{
-      setSharedStatus('履歴PDFを作成しています…');
-      await html2pdf().set({margin:[8,8,8,8],image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.phead','.pnote','.pissuer']}}).from(render.querySelector('.history-print-page')).save(filename);
-      setSharedStatus('履歴PDFを保存しました（注文履歴への追加はしていません）');
-    }catch(e){console.error(e);alert('履歴PDFを保存できませんでした。'+(e.message||''));}
-    finally{render.remove();}
-    return;
-  }
+  const filename=('注文書_'+String(o.id||'履歴')).replace(/[\\/:*?"<>|]/g,'_');
+  const doc='<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title>'+historyPrintStyles()+'</head><body><div class="history-pdf-sheet">'+historyPrintMarkup(o)+'</div></body></html>';
   const w=window.open('','_blank');
   if(!w){alert('印刷画面を開けません。ポップアップを許可してください。');return;}
-  w.document.open();w.document.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>'+esc(filename.replace(/\.pdf$/,''))+'</title>'+css+'</head><body>'+markup+'</body></html>');w.document.close();
-  w.onload=()=>{w.focus();w.print();};
-  setSharedStatus('履歴の印刷画面を開きました（注文履歴への追加はしていません）');
+  w.document.open();w.document.write(doc);w.document.close();
+  w.onload=()=>{w.focus();setTimeout(()=>w.print(),250);};
+  setSharedStatus('履歴をPDF保存と同じデザインで印刷します（注文履歴への追加はしていません）');
 }
 async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;setSharedStatus('履歴を削除しています…');try{const data=await apiCall('deleteOrder',{orderId:id});orders=data.orders||[];saveSharedCache();renderHistory();setSharedStatus('履歴を共有削除しました')}catch(e){alert('履歴を削除できませんでした。'+e.message);setSharedStatus('履歴削除に失敗しました')}}
 // 注文書を印刷し、印刷画面を閉じた後に注文履歴へ登録するか選択する。
