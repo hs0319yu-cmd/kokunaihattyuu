@@ -637,7 +637,7 @@ function printHistoryOrder(orderId,mode){
   w.onload=()=>{w.focus();setTimeout(()=>w.print(),250);};
   setSharedStatus('履歴をPDF保存と同じデザインで印刷します（注文履歴への追加はしていません）');
 }
-async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;setSharedStatus('履歴を削除しています…');try{const data=await apiCall('deleteOrder',{orderId:id});orders=data.orders||[];saveSharedCache();renderHistory();setSharedStatus('履歴を共有削除しました')}catch(e){alert('履歴を削除できませんでした。'+e.message);setSharedStatus('履歴削除に失敗しました')}}
+async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;const index=orders.findIndex(o=>String(o.id)===String(id));if(index<0)return;const removed=orders[index];orders.splice(index,1);saveSharedCache();renderHistory();setSharedStatus('画面から削除しました。共有サーバーへバックグラウンド保存中…');try{await apiCall('deleteOrder',{orderId:id});setSharedStatus('履歴を共有削除しました')}catch(e){orders.splice(Math.min(index,orders.length),0,removed);saveSharedCache();renderHistory();alert('共有サーバーで削除できませんでした。履歴を画面に復元しました。\n'+e.message);setSharedStatus('履歴削除に失敗しました')}}
 // 注文書を印刷し、印刷画面を閉じた後に注文履歴へ登録するか選択する。
 function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+now.getTime().toString().slice(-6)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();}
 
