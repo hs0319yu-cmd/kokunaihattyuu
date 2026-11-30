@@ -148,7 +148,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
-</style>
+.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}</style>
 </head>
 <body>
 <div class="app">
@@ -531,9 +531,65 @@ function openOrderHistory(){
 function renderHistory(){
  const q=($('historySearch')?.value||'').trim().toLowerCase(),f=$('historyFilter')?.value||'all';
  const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.map(i=>i.name)].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div><table class="history-table"><thead><tr><th>商品名</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${esc(it.qty)}</td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+ $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','pdf')">PDFダウンロード</button><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">直接印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${esc(it.qty)}</td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
 }
-async function setReceived(oid,iid,v){const received=v==='1';setSharedStatus('入荷状況を更新しています…');try{const data=await apiCall('setReceived',{orderId:oid,itemId:iid,received});orders=data.orders||orders;saveSharedCache();renderHistory();setSharedStatus('入荷状況を全員に共有しました')}catch(e){alert('入荷状況を保存できませんでした。再読み込みして確認してください。\n'+e.message);setSharedStatus('入荷状況の更新に失敗しました')}}
+async function setReceived(oid,iid,v){
+  const received=v==='1';
+  const order=orders.find(o=>String(o.id)===String(oid));
+  const item=order&&order.items.find(i=>String(i.id)===String(iid));
+  if(!item)return;
+  const previous=!!item.received;
+  // 画面と端末キャッシュを先に更新し、通信は裏側で行う。
+  item.received=received;saveSharedCache();renderHistory();
+  setSharedStatus('入荷状況を画面に反映しました。共有先へ保存中…');
+  try{
+    await apiCall('setReceived',{orderId:oid,itemId:iid,received});
+    setSharedStatus('入荷状況を全員に共有しました');
+  }catch(e){
+    item.received=previous;saveSharedCache();renderHistory();
+    alert('入荷状況を共有保存できませんでした。元の表示に戻しました。\n'+e.message);
+    setSharedStatus('入荷状況の更新に失敗しました');
+  }
+}
+function historyPrintMarkup(o){
+  const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??''}));
+  const blank=Math.max(1,5-rows.length);
+  return `<div class="history-print-page"><h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(o.date||'')}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div></div>`;
+}
+async function printHistoryOrder(orderId,mode){
+  const o=orders.find(x=>String(x.id)===String(orderId));
+  if(!o){alert('注文履歴が見つかりません。');return;}
+  const markup=historyPrintMarkup(o);
+  const filename=('注文書_'+String(o.id||'履歴')).replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
+  const css=`<style>
+  @page{size:A4 portrait;margin:8mm}body{margin:0;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:9pt;line-height:1.15}
+  .history-print-page{box-sizing:border-box;width:100%;padding:0;background:#fff}h1{text-align:center;font-size:18pt;border-bottom:1.5px solid #000;padding-bottom:4px;margin:0 0 8px}
+  .phead{display:flex;justify-content:space-between;margin:8px 0}.pbox{padding:5px 0;display:flex;align-items:center}.p-recipient{display:inline-block;font-size:20pt;line-height:1.1}
+  .pitems{width:100%;border-collapse:collapse;margin-top:8px}.pitems th{background:#eee}.pitems th,.pitems td{border:1px solid #000;padding:4px 5px;font-size:8.5pt}
+  .pitems th:first-child,.pitems td:first-child{width:75%}.pitems th:last-child,.pitems td:last-child{width:25%}
+  .pnote{border:1px solid #000;padding:7px;min-height:42px;margin-top:10px;white-space:pre-wrap}
+  .pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid}.psign{text-align:right;line-height:1.4;font-size:9pt}.company{font-size:12pt;font-weight:bold}
+  @media print{.history-print-page{break-inside:auto}.pitems tr{break-inside:avoid;page-break-inside:avoid}}
+  </style>`;
+  if(mode==='pdf'){
+    if(typeof html2pdf==='undefined'){alert('PDF作成ライブラリを読み込めませんでした。通信環境を確認してください。');return;}
+    const render=document.createElement('div');
+    render.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;';
+    render.innerHTML=css+markup;document.body.appendChild(render);
+    try{
+      setSharedStatus('履歴PDFを作成しています…');
+      await html2pdf().set({margin:[8,8,8,8],image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.phead','.pnote','.pissuer']}}).from(render.querySelector('.history-print-page')).save(filename);
+      setSharedStatus('履歴PDFを保存しました（注文履歴への追加はしていません）');
+    }catch(e){console.error(e);alert('履歴PDFを保存できませんでした。'+(e.message||''));}
+    finally{render.remove();}
+    return;
+  }
+  const w=window.open('','_blank');
+  if(!w){alert('印刷画面を開けません。ポップアップを許可してください。');return;}
+  w.document.open();w.document.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>'+esc(filename.replace(/\.pdf$/,''))+'</title>'+css+'</head><body>'+markup+'</body></html>');w.document.close();
+  w.onload=()=>{w.focus();w.print();};
+  setSharedStatus('履歴の印刷画面を開きました（注文履歴への追加はしていません）');
+}
 async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;setSharedStatus('履歴を削除しています…');try{const data=await apiCall('deleteOrder',{orderId:id});orders=data.orders||[];saveSharedCache();renderHistory();setSharedStatus('履歴を共有削除しました')}catch(e){alert('履歴を削除できませんでした。'+e.message);setSharedStatus('履歴削除に失敗しました')}}
 // 注文書を印刷し、印刷画面を閉じた後に注文履歴へ登録するか選択する。
 function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+now.getTime().toString().slice(-6)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();}
