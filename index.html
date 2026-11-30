@@ -550,19 +550,30 @@ async function editHistoryQuantity(oid,iid){
   if(entered===null)return;
   const quantity=entered.trim();
   if(!quantity){alert('数量を入力してください。');return;}
-  if(quantity===previous.trim()){return;}
-  if(!confirm('本当に数量変更してよろしいですか？\\n\\n商品：'+item.name+'\\n変更前：'+(previous||'未入力')+'\\n変更後：'+quantity+'\\n\\nこの内容を全員の共有履歴に保存します。'))return;
-  setSharedStatus('数量を共有履歴へ保存しています…');
+  if(quantity===previous.trim())return;
+  if(!confirm('本当に数量変更してよろしいですか？\n\n商品：'+item.name+'\n変更前：'+(previous||'未入力')+'\n変更後：'+quantity+'\n\nこの内容を全員の共有履歴に保存します。'))return;
+
+  // 先に画面と端末キャッシュへ反映し、共有サーバーへの保存は裏側で実行。
+  item.qty=quantity;
+  saveSharedCache();
+  renderHistory();
+  setSharedStatus('数量を画面に反映しました。共有先へ保存中…');
+
   try{
     const data=await apiCall('setQuantity',{orderId:oid,itemId:iid,quantity:quantity});
     if(data&&data.orders)orders=data.orders;
-    else item.qty=quantity;
     saveSharedCache();
     renderHistory();
-    setSharedStatus('数量を変更し、全員の共有履歴に保存しました');
+    setSharedStatus('数量を全員の共有履歴に保存しました');
   }catch(e){
-    alert('数量を変更できませんでした。元の数量は変更されていません。\\n'+e.message);
-    setSharedStatus('数量変更に失敗しました');
+    // 保存に失敗した場合だけ元の数量へ戻す。
+    const currentOrder=orders.find(o=>String(o.id)===String(oid));
+    const currentItem=currentOrder&&currentOrder.items.find(i=>String(i.id)===String(iid));
+    if(currentItem)currentItem.qty=previous;
+    saveSharedCache();
+    renderHistory();
+    alert('数量を共有保存できませんでした。元の数量に戻しました。\n'+e.message);
+    setSharedStatus('数量変更の保存に失敗しました');
   }
 }
 async function setReceived(oid,iid,v){
@@ -637,7 +648,7 @@ function printHistoryOrder(orderId,mode){
   w.onload=()=>{w.focus();setTimeout(()=>w.print(),250);};
   setSharedStatus('履歴をPDF保存と同じデザインで印刷します（注文履歴への追加はしていません）');
 }
-async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;const index=orders.findIndex(o=>String(o.id)===String(id));if(index<0)return;const removed=orders[index];orders.splice(index,1);saveSharedCache();renderHistory();setSharedStatus('画面から削除しました。共有サーバーへバックグラウンド保存中…');try{await apiCall('deleteOrder',{orderId:id});setSharedStatus('履歴を共有削除しました')}catch(e){orders.splice(Math.min(index,orders.length),0,removed);saveSharedCache();renderHistory();alert('共有サーバーで削除できませんでした。履歴を画面に復元しました。\n'+e.message);setSharedStatus('履歴削除に失敗しました')}}
+async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;setSharedStatus('履歴を削除しています…');try{const data=await apiCall('deleteOrder',{orderId:id});orders=data.orders||[];saveSharedCache();renderHistory();setSharedStatus('履歴を共有削除しました')}catch(e){alert('履歴を削除できませんでした。'+e.message);setSharedStatus('履歴削除に失敗しました')}}
 // 注文書を印刷し、印刷画面を閉じた後に注文履歴へ登録するか選択する。
 function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+now.getTime().toString().slice(-6)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();}
 
