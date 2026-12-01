@@ -439,12 +439,19 @@ function addItem(name='',qty=''){
   const secondaryIsSize=rows.length>0&&rows.every(x=>{const d=dims(x);return !!String(x.size||'').trim()&&d.secondary===String(x.size||'').trim();});
   setOptions(sizeSelect,secondaryIsSize?'サイズを選択':'色・仕様を選択',secondaries,true);
   if(selectedSecondary&&secondaries.includes(selectedSecondary))sizeSelect.value=String(secondaries.indexOf(selectedSecondary));
+  else if(secondaries.length===1)sizeSelect.value='0';
   updateTertiary(selectedTertiary);
  }
  function primariesNow(){return variant._values||[];}
  function updateTertiary(selected=''){
-  const primary=primariesNow()[Number(variant.value)],secondary=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))][Number(sizeSelect.value)];
-  if(!primary)return;
+  const primary=primariesNow()[Number(variant.value)];
+  const secondaryValues=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))];
+  // サイズ候補が複数あるのに未選択なら、先頭(Sなど)を勝手に採用しない。
+  if(!primary||(sizeSelect.value===''&&secondaryValues.length>1)){
+   setOptions(detailSelect,'サイズを選択',[],false);
+   return;
+  }
+  const secondary=secondaryValues[Number(sizeSelect.value)];
   const rows=filteredRows().filter(x=>{const d=dims(x);return d.primary===primary&&d.secondary===secondary;});
   const tertiary=[...new Set(rows.map(x=>dims(x).tertiary).filter(Boolean))];
   if(tertiary.length){setOptions(detailSelect,'サイズを選択',tertiary,true);if(selected&&tertiary.includes(selected))detailSelect.value=String(tertiary.indexOf(selected));}
@@ -452,7 +459,9 @@ function addItem(name='',qty=''){
   if(tertiary.length&&detailSelect.value!=='')chooseCurrent();
  }
  function chooseCurrent(){
-  const primary=primariesNow()[Number(variant.value)];const secondaries=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))];const secondary=secondaries[Number(sizeSelect.value)];
+  const primary=primariesNow()[Number(variant.value)];const secondaries=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))];
+  if(!primary||(sizeSelect.value===''&&secondaries.length>1))return;
+  const secondary=secondaries[Number(sizeSelect.value)];
   const rows=filteredRows().filter(x=>{const d=dims(x);return d.primary===primary&&d.secondary===secondary;});
   const tertiaries=[...new Set(rows.map(x=>dims(x).tertiary).filter(Boolean))];const tertiary=tertiaries[Number(detailSelect.value)]||'';
   const x=rows.find(x=>dims(x).tertiary===tertiary)||rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));
@@ -474,7 +483,13 @@ function addItem(name='',qty=''){
  search.addEventListener('input',showSearch);result.addEventListener('change',()=>applySearchMatch(result._matches?.[Number(result.value)]));
  maker.addEventListener('change',()=>{variantCodeFilter='';fillProducts();applyMakerToSupplier(maker.value)});
  product.addEventListener('change',()=>{variantCodeFilter='';fillVariants()});
- variant.addEventListener('change',()=>{updateSecondary();});
+ // 色・デザインを切り替えても、現在選択中のサイズ／仕様を引き継ぐ。
+ function selectedText(sel){return sel&&sel.selectedIndex>0?String(sel.options[sel.selectedIndex].textContent||'').trim():'';}
+ variant.addEventListener('change',()=>{
+  const keepSecondary=selectedText(sizeSelect);
+  const keepTertiary=selectedText(detailSelect);
+  updateSecondary(keepSecondary,keepTertiary);
+ });
  sizeSelect.addEventListener('change',()=>updateTertiary());detailSelect.addEventListener('change',chooseCurrent);
  if(keepMaker){maker.value=keepMaker;fillProducts(keepProduct);applyMakerToSupplier(keepMaker);}
  tr._setMaker=(makerKey,productName='',variantText='',codeFilter='',sizePriority='')=>{
