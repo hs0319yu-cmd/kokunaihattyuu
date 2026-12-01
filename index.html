@@ -163,6 +163,12 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .usual-items{overflow:auto;flex:1;min-height:0;padding:8px 12px 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:start}
 .usual-item{border:1px solid #d8e0eb;border-radius:7px;padding:7px 8px;min-height:54px;display:flex;flex-direction:column;justify-content:center;gap:2px;align-items:stretch;background:#fff;color:#182230;text-align:left;cursor:pointer;font:inherit;min-width:0}
 .usual-item:active{background:#e8f1ff;border-color:#2457a7}.usual-item-name{font-size:12px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.usual-item-variant{font-size:10px;color:#526176;line-height:1.2;margin-top:1px}
+.usual-manage-toggle{flex:0 0 auto;border:1px solid #b9c7d9;border-radius:8px;background:#f8fafc;color:#173d70;padding:8px 11px;font-weight:800;cursor:pointer}
+.usual-manage-panel{padding:10px 14px;background:#f1f6fc;border-bottom:1px solid #dbe2ec;flex:0 0 auto}
+.usual-edit-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.usual-edit-fields input{min-width:0;padding:9px 10px;border:1px solid #b9c7d9;border-radius:7px;font-size:14px}
+.usual-edit-actions{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}.usual-edit-actions button,.usual-item-actions button{border:1px solid #c8d1df;border-radius:7px;background:#fff;padding:7px 10px;font-weight:700;cursor:pointer}.usual-edit-actions .usual-save{background:#16835d;color:#fff;border-color:#16835d}
+.usual-item-wrap{position:relative;min-width:0}.usual-item-wrap .usual-item{width:100%;height:100%}.usual-item-actions{display:flex;gap:5px;margin-top:4px}.usual-item-actions button{font-size:11px;padding:4px 7px}.usual-item-actions .del{color:#b42318}
+@media(max-width:700px){.usual-manage-toggle{padding:8px;font-size:12px}.usual-edit-fields{grid-template-columns:1fr}.usual-manage-panel{padding:8px}.usual-item-actions button{flex:1}}
 .usual-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #dbe2ec;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;flex:0 0 auto;font-size:12px}.usual-foot>div{display:flex;gap:7px}.usual-foot button{padding:8px 12px;border:1px solid #c8d1df;border-radius:8px;background:#fff;font-weight:700}.usual-foot .usual-add{background:#16835d;color:#fff;border-color:#16835d}
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
@@ -223,7 +229,8 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <div id="usualOrderModal" class="usual-modal" aria-hidden="true">
  <div class="usual-shell">
   <div class="usual-head"><div><h2>ヒロヤ いつもの発注リスト</h2><p>商品カードを押すと注文書の商品名欄に追加されます。数量は通常どおり入力してください</p></div><button type="button" class="usual-close" onclick="closeUsualOrderList()">閉じる ✕</button></div>
-  <div class="usual-tools"><input id="usualSearch" type="text" placeholder="商品名・バリエーションで検索" oninput="renderUsualList()"><button class="usual-search-clear" type="button" aria-label="検索文字を消去" title="検索文字を消去" onclick="clearUsualSearch()">×</button><span id="usualCount">185商品</span></div>
+  <div class="usual-tools"><input id="usualSearch" type="text" placeholder="商品名・バリエーションで検索" oninput="renderUsualList()"><button class="usual-search-clear" type="button" aria-label="検索文字を消去" title="検索文字を消去" onclick="clearUsualSearch()">×</button><span id="usualCount">商品</span><button type="button" class="usual-manage-toggle" id="usualManageToggle" onclick="toggleUsualManage()">⚙ 編集</button></div>
+  <div id="usualManagePanel" class="usual-manage-panel" hidden><div class="usual-edit-fields"><input id="usualEditName" placeholder="商品名"><input id="usualEditVariant" placeholder="規格・色・サイズ（任意）"></div><div class="usual-edit-actions"><button type="button" class="usual-save" onclick="saveUsualItem()">保存</button><button type="button" onclick="resetUsualEditor()">新規入力</button><button type="button" onclick="toggleUsualManage(false)">編集終了</button></div><p class="small" id="usualEditStatus">商品を追加・変更・削除できます。編集内容は全端末で共有されます。</p></div>
   <div id="usualItems" class="usual-items"></div>
   <div class="usual-foot"><span id="usualSelectedSummary">商品カードをタップして追加</span><div><button type="button" class="usual-add" onclick="closeUsualOrderList()">注文書へ戻る</button></div></div>
  </div>
@@ -237,17 +244,18 @@ const $=id=>document.getElementById(id);
 let suppliers=[];
 let orders=[];
 let personTags=[];
+let usualItems=[];
 let sharedReady=false;
 // 共有データを端末内にも保存し、2回目以降は先に即時表示してから最新情報へ同期する。
 const SHARED_CACHE_KEY='faxorder_shared_cache_v1';
 function saveSharedCache(){
- try{localStorage.setItem(SHARED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),suppliers,orders,personTags}));}catch(e){console.warn('共有データの端末保存をスキップしました',e);}
+ try{localStorage.setItem(SHARED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),suppliers,orders,personTags,usualItems}));}catch(e){console.warn('共有データの端末保存をスキップしました',e);}
 }
 function restoreSharedCache(){
  try{
   const raw=localStorage.getItem(SHARED_CACHE_KEY);if(!raw)return false;
   const data=JSON.parse(raw);if(!data||!Array.isArray(data.suppliers)||!Array.isArray(data.orders))return false;
-  suppliers=data.suppliers;orders=data.orders;personTags=Array.isArray(data.personTags)?data.personTags:[];sharedReady=true;
+  suppliers=data.suppliers;orders=data.orders;personTags=Array.isArray(data.personTags)?data.personTags:[];usualItems=Array.isArray(data.usualItems)?data.usualItems:[];sharedReady=true;
   renderSuppliers();renderPersonTags();renderHistory();
   setSharedStatus('保存済みデータを表示中｜最新情報を確認しています…');
   return true;
@@ -877,6 +885,7 @@ for(const item of USUAL_HIROYA_ITEMS){
   item.name='剣士の味方 '+item.name;
  }
 }
+if(!USUAL_HIROYA_ITEMS.some(x=>x.name==='アクリルカラー鍔')) USUAL_HIROYA_ITEMS.push({name:'アクリルカラー鍔',variant:''});
 
 function openUsualOrderList(){
  const modal=$('usualOrderModal');
@@ -909,6 +918,7 @@ function getUsualDbMatches(item,allowFuzzy=false){
    USUAL_DB_NAME_INDEX.get(key).push(p);
   }
  }
+ if(item.name==='アクリルカラー鍔')return PRODUCT_DB.filter(p=>p.maker==='ヒロヤ'&&isAcrylicColorTsubaName(p.name));
  const exact=USUAL_DB_NAME_INDEX.get(norm(item.name))||[];
  if(exact.length){
   if(item.variant){
@@ -942,19 +952,15 @@ function getUsualDbMatches(item,allowFuzzy=false){
  USUAL_DB_FUZZY_CACHE.set(target,result);
  return result;
 }
-function renderUsualList(){
- const search=$('usualSearch');
- const rawQuery=search.value||'';
- try{localStorage.setItem('kokunai_usual_search',rawQuery);}catch(e){}
- const q=normalizeSearchText(rawQuery);
- // DB照合は商品選択時の連動用に維持するが、リスト画面にはDB情報を表示しない。
- const filtered=USUAL_HIROYA_ITEMS.map((x,i)=>({...x,index:i}))
-  .filter(x=>!q||normalizeSearchText(x.name+' '+x.variant).includes(q));
- $('usualItems').innerHTML=filtered.map(x=>
-  `<button class="usual-item" type="button" onclick="addUsualItemToOrder(${x.index})"><span class="usual-item-name">${esc(x.name)}</span>${x.variant?`<span class="usual-item-variant">${esc(x.variant)}</span>`:''}</button>`
- ).join('')||'<p>該当する商品がありません。</p>';
- $('usualCount').textContent=filtered.length+' / '+USUAL_HIROYA_ITEMS.length+'商品';
-}
+let usualManageMode=false,usualEditingIndex=-1;
+function currentUsualItems(){return Array.isArray(usualItems)?usualItems:USUAL_HIROYA_ITEMS;}
+function toggleUsualManage(force){usualManageMode=typeof force==='boolean'?force:!usualManageMode;$('usualManagePanel').hidden=!usualManageMode;$('usualManageToggle').textContent=usualManageMode?'✓ 編集中':'⚙ 編集';if(usualManageMode)resetUsualEditor();renderUsualList();}
+function resetUsualEditor(){usualEditingIndex=-1;$('usualEditName').value='';$('usualEditVariant').value='';$('usualEditStatus').textContent='新しい商品を追加できます。';}
+function editUsualItem(index){const x=currentUsualItems()[index];if(!x)return;usualEditingIndex=index;$('usualEditName').value=x.name||'';$('usualEditVariant').value=x.variant||'';$('usualEditStatus').textContent='選択中の商品を変更します。';$('usualEditName').focus({preventScroll:true});}
+async function saveUsualItem(){const name=$('usualEditName').value.trim(),variant=$('usualEditVariant').value.trim();if(!name){alert('商品名を入力してください。');return;}const list=currentUsualItems().map(x=>({name:String(x.name||''),variant:String(x.variant||'')}));const item={name,variant};if(usualEditingIndex>=0&&list[usualEditingIndex])list[usualEditingIndex]=item;else list.push(item);await persistUsualItems(list,usualEditingIndex>=0?'商品を変更しました。':'商品を追加しました。');resetUsualEditor();}
+async function deleteUsualItem(index){const x=currentUsualItems()[index];if(!x)return;if(!confirm('「'+x.name+(x.variant?' / '+x.variant:'')+'」をいつものリストから削除しますか？'))return;const list=currentUsualItems().filter((_,i)=>i!==index);await persistUsualItems(list,'商品を削除しました。');resetUsualEditor();}
+async function persistUsualItems(list,successMessage){const clean=(list||[]).map(x=>({name:String(x.name||'').trim(),variant:String(x.variant||'').trim()})).filter(x=>x.name);try{setSharedStatus('いつもの発注リストを共有保存しています…');const data=await apiCall('saveUsualItems',{items:clean});usualItems=Array.isArray(data.usualItems)?data.usualItems:clean;saveSharedCache();renderUsualList();$('usualEditStatus').textContent=successMessage+' 全端末に共有しました。';setSharedStatus('いつもの発注リストを全端末に共有しました');}catch(e){alert('いつものリストを保存できませんでした。\n'+e.message);setSharedStatus('いつもの発注リストの共有保存に失敗しました');}}
+function renderUsualList(){const search=$('usualSearch');if(!search||!$('usualItems'))return;const rawQuery=search.value||'';try{localStorage.setItem('kokunai_usual_search',rawQuery);}catch(e){}const q=normalizeSearchText(rawQuery),items=currentUsualItems();const filtered=items.map((x,i)=>({...x,index:i})).filter(x=>!q||normalizeSearchText(x.name+' '+x.variant).includes(q));$('usualItems').innerHTML=filtered.map(x=>`<div class=\"usual-item-wrap\"><button class=\"usual-item\" type=\"button\" onclick=\"${usualManageMode?'editUsualItem':'addUsualItemToOrder'}(${x.index})\"><span class=\"usual-item-name\">${esc(x.name)}</span>${x.variant?`<span class=\"usual-item-variant\">${esc(x.variant)}</span>`:''}</button>${usualManageMode?`<div class=\"usual-item-actions\"><button type=\"button\" onclick=\"editUsualItem(${x.index})\">変更</button><button type=\"button\" class=\"del\" onclick=\"deleteUsualItem(${x.index})\">削除</button></div>`:''}</div>`).join('')||'<p>該当する商品がありません。</p>';$('usualCount').textContent=filtered.length+' / '+items.length+'商品';}
 function clearUsualSearch(){
  const search=$('usualSearch');
  if(!search)return;
@@ -964,7 +970,7 @@ function clearUsualSearch(){
  search.focus({preventScroll:true});
 }
 function addUsualItemToOrder(index){
- const x=USUAL_HIROYA_ITEMS[index];if(!x)return;
+ const x=currentUsualItems()[index];if(!x)return;
  const dbMatches=getUsualDbMatches(x,true);
  const dbItem=dbMatches[0]||null;
  // いつものリストの商品名・規格から品番を取り出し、DB側も同じ品番だけに限定する。
@@ -990,6 +996,7 @@ function addUsualItemToOrder(index){
  if(maker){
   if(dbItem){
    if(/^鍔友/.test(x.name)){tr._setMaker?.(dbItem.maker,'鍔友');}
+   else if(x.name==='アクリルカラー鍔'||isAcrylicColorTsubaName(x.name)){tr._setMaker?.(dbItem.maker,'アクリルカラー鍔');}
    else{tr._setMaker?.(dbItem.maker,dbItem.name,'',usualCode);}
    // DBに一致する商品がある場合はメーカー・商品を選択し、品番があれば同品番だけ表示する。
   }else{
@@ -1053,8 +1060,13 @@ async function refreshSharedData(silent=false){
  if(!silent&&!sharedReady)setSharedStatus('共有データを読み込んでいます…');
  try{
   const data=await apiCall('getData');
-  suppliers=data.suppliers||[];orders=data.orders||[];personTags=Array.isArray(data.personTags)?data.personTags:[];sharedReady=true;
-  saveSharedCache();renderSuppliers();renderPersonTags();renderHistory();
+  suppliers=data.suppliers||[];orders=data.orders||[];personTags=Array.isArray(data.personTags)?data.personTags:[];
+  const hadSharedUsual=Array.isArray(data.usualItems);
+  usualItems=hadSharedUsual?data.usualItems.map(x=>({name:String(x.name||''),variant:String(x.variant||'')})):USUAL_HIROYA_ITEMS.map(x=>({...x}));
+  if(!data.usualListInitialized&&!usualItems.some(x=>x.name==='アクリルカラー鍔'))usualItems.push({name:'アクリルカラー鍔',variant:''});
+  sharedReady=true;
+  saveSharedCache();renderSuppliers();renderPersonTags();renderHistory();renderUsualList();
+  if(!data.usualListInitialized){try{const saved=await apiCall('saveUsualItems',{items:usualItems});usualItems=saved.usualItems||usualItems;saveSharedCache();renderUsualList();}catch(saveErr){console.warn('初期いつものリスト共有保存に失敗',saveErr);}}
   setSharedStatus('共有データに接続中｜最新情報に同期済み');
  }catch(e){
   if(!sharedReady){setSharedStatus('共有データに接続できません。保存済みデータがあれば引き続き表示します。');if(!silent)alert('共有データに接続できませんでした。\n'+e.message);}
@@ -1065,6 +1077,6 @@ $('orderDate').value=new Date().toISOString().slice(0,10);renderSuppliers();addI
 let draft=JSON.parse(localStorage.getItem('faxorder_draft')||'null');$('sender').value=localStorage.getItem('faxorder_sender')??draft?.sender??'';if(draft){$('orderNo').value=draft.no||'';$('subject').value=draft.subject||'';$('notes').value=draft.notes||''}
 $('sender').addEventListener('input',()=>localStorage.setItem('faxorder_sender',$('sender').value));
 // 初回に取得した共有データを端末へ保存。次回は保存済みデータを先に表示して待ち時間を短縮。
-restoreSharedCache();refreshSharedData(true);setInterval(()=>refreshSharedData(true),30000);
+restoreSharedCache();if(!usualItems.length)usualItems=USUAL_HIROYA_ITEMS.map(x=>({...x}));renderUsualList();refreshSharedData(true);setInterval(()=>refreshSharedData(true),30000);
 </script>
 </body></html>
