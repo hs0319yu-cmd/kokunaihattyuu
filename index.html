@@ -29,7 +29,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .primary{background:#1769d2;color:white}.green{background:#16835d;color:white}.danger{background:#fff0f0;color:#b42318}
 .small{font-size:12px;color:#667085}.items{width:100%;border-collapse:collapse;margin-top:10px}
 .items th,.items td{border:1px solid #d8dee8;padding:7px}.items th{background:#f2f5f9;font-size:13px}
-.items input{border:0;padding:7px;min-width:0}.items .iname{display:block;width:100%;min-width:0!important;min-height:44px;height:44px;max-width:100%;border:2px solid #64748b!important;border-radius:8px;background:#fff;padding:10px 11px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06);font:inherit;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;resize:none;overflow:hidden}.items .iname:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb!important}.items td:first-child{min-width:340px}.items td:nth-child(2){min-width:420px}.items .qty{width:100px;border:2px solid #94a3b8;border-radius:7px;background:#fff;padding:8px 7px;text-align:center;font-weight:700}.items .qty:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb}
+.items input{border:0;padding:7px;min-width:0}.items .iname{display:block;width:100%;min-width:0!important;min-height:44px;height:44px;max-width:100%;border:2px solid #64748b!important;border-radius:8px;background:#fff;padding:10px 11px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06);font:inherit;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;resize:none;overflow:hidden}.items .iname:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb!important}.items td:first-child{min-width:340px}.items td:nth-child(2){min-width:420px}.items .person-tag{display:block;width:100%;min-height:40px;margin-top:7px;padding:8px;border:1px solid #94a3b8;border-radius:7px;background:#fff;font-size:14px}.items .qty{width:100px;border:2px solid #94a3b8;border-radius:7px;background:#fff;padding:8px 7px;text-align:center;font-weight:700}.items .qty:focus{outline:3px solid rgba(37,99,235,.2);border-color:#2563eb}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.items{table-layout:auto}.items td{vertical-align:top}.db-controls{min-width:320px}.items .db-search{display:block;width:100%;box-sizing:border-box;border:2px solid #94a3b8!important;border-radius:8px;background:#fff;padding:11px 12px;margin:0 0 8px;font-size:15px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06)}.items .db-search::placeholder{color:#64748b;opacity:1}.items .db-search:focus{outline:3px solid rgba(59,130,246,.2);border-color:#2563eb!important}.items .db-result{font-size:13px}.items .db-help{margin:4px 0 8px;color:#667085;font-size:11px}
 .supplierlist{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .supplierchip{padding:6px 10px;background:#eef4ff;border-radius:20px;font-size:12px}
@@ -67,7 +67,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
  .items tbody td:nth-child(4){grid-column:1/-1;grid-row:3;text-align:right}
  .items .db-controls{min-width:0;width:100%}
  .items .db-search,.items .iname,.items .qty{width:100%;min-width:0!important;font-size:16px;min-height:44px}
- .items .db-help{font-size:10px;margin:4px 0 7px}
+ .items .db-help{font-size:10px;margin:4px 0 7px}.items .person-tag{font-size:16px;min-height:44px}
  .items .qty{width:100%;text-align:center}
  .items tbody td:nth-child(2)::before{content:'商品名・規格';display:block;font-size:11px;color:#667085;font-weight:700;margin:0 0 4px}
  .items tbody td:nth-child(3)::before{content:'数量';display:block;font-size:11px;color:#667085;font-weight:700;margin:0 0 4px}
@@ -112,7 +112,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 .printarea{display:none}
 .history-order{border:1px solid #d8dee8;border-radius:9px;padding:12px;margin:12px 0}
-.history-item-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.person-tag-history{display:inline-block;padding:3px 8px;border-radius:999px;background:#e8f1ff;color:#174ea6;font-size:12px;white-space:nowrap}.history-item-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .item-status{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
 .item-status.pending{color:#b42318;background:#fee4e2}
 .item-status.received{color:#067647;background:#d1fadf}
@@ -185,6 +185,11 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <tbody id="itemRows"></tbody>
 </table>
 <div class="actions"><button onclick="addItem()">＋ 商品行を追加</button></div>
+<div class="tag-manager" style="margin-top:12px;padding:12px;border:1px solid #d8dee8;border-radius:9px;background:#f8fafc">
+ <b>商品ごとの担当タグ登録</b><p class="small" style="margin:4px 0 8px">例：山田・太郎・次男など。商品行ごとに選択できます。次の商品行には直前のタグが引き継がれます。</p>
+ <div class="row" style="align-items:center"><input id="newPersonTag" placeholder="新しい名前・タグを入力"><button type="button" class="green" onclick="addPersonTag()">タグを登録</button></div>
+ <div id="personTagList" class="supplierlist" style="margin-top:8px"></div>
+</div>
 <div style="margin-top:15px"><label>備考</label><textarea id="notes" placeholder="納期・配送先・その他"></textarea></div>
 <div class="grid" style="margin-top:14px"><div><label>発行元・社判表示</label><div style="padding:12px;border:1px solid #d8dee8;border-radius:8px;background:#f8fafc;line-height:1.7"><b style="color:#a00000;border:2px solid #a00000;padding:3px 7px;display:inline-block">株式会社 竹山商事</b><br>代表取締役 陳 金錬<br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div><p class="small">発行元情報は文字として注文書PDFに印字されます。端末ごとの画像登録は不要です。</p></div></div>
 <div class="actions screen-actions"><button class="green" type="button" onclick="downloadOrderPdf()">PDFで保存</button><button class="primary" type="button" onclick="sendFax()">FAX送信</button></div>
@@ -212,18 +217,19 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 const $=id=>document.getElementById(id);
 let suppliers=[];
 let orders=[];
+let personTags=[];
 let sharedReady=false;
 // 共有データを端末内にも保存し、2回目以降は先に即時表示してから最新情報へ同期する。
 const SHARED_CACHE_KEY='faxorder_shared_cache_v1';
 function saveSharedCache(){
- try{localStorage.setItem(SHARED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),suppliers,orders}));}catch(e){console.warn('共有データの端末保存をスキップしました',e);}
+ try{localStorage.setItem(SHARED_CACHE_KEY,JSON.stringify({savedAt:Date.now(),suppliers,orders,personTags}));}catch(e){console.warn('共有データの端末保存をスキップしました',e);}
 }
 function restoreSharedCache(){
  try{
   const raw=localStorage.getItem(SHARED_CACHE_KEY);if(!raw)return false;
   const data=JSON.parse(raw);if(!data||!Array.isArray(data.suppliers)||!Array.isArray(data.orders))return false;
-  suppliers=data.suppliers;orders=data.orders;sharedReady=true;
-  renderSuppliers();renderHistory();
+  suppliers=data.suppliers;orders=data.orders;personTags=Array.isArray(data.personTags)?data.personTags:[];sharedReady=true;
+  renderSuppliers();renderPersonTags();renderHistory();
   setSharedStatus('保存済みデータを表示中｜最新情報を確認しています…');
   return true;
  }catch(e){return false;}
@@ -279,6 +285,21 @@ async function saveSupplier(){
  try{const data=await apiCall('upsertSupplier',{supplier:{name,fax,address},oldName});suppliers=data.suppliers||[];saveSharedCache();renderSuppliers();const ix=suppliers.findIndex(x=>x.name===name);if(ix>=0)$('supplierSelect').value=String(ix);setSharedStatus('仕入先情報を全員に共有しました');alert('仕入先情報を全員に共有しました。')}catch(e){setSharedStatus('仕入先の保存に失敗しました');alert('仕入先を保存できませんでした。'+e.message)}
 }
 async function deleteSupplier(){let i=$('supplierSelect').value;if(i===''||!suppliers[i]){alert('削除する登録先を選択してください。');return}const name=suppliers[i].name;if(confirm(name+' を登録一覧から削除しますか？')){setSharedStatus('仕入先を削除しています…');try{const data=await apiCall('deleteSupplier',{name});suppliers=data.suppliers||[];saveSharedCache();renderSuppliers();$('supplierSelect').value='';$('supplierName').value='';$('supplierFax').value='';$('supplierAddress').value='';setSharedStatus('仕入先を全員の一覧から削除しました')}catch(e){alert('仕入先を削除できませんでした。'+e.message);setSharedStatus('仕入先削除に失敗しました')}}}
+function renderPersonTags(){
+ const list=$("personTagList");if(list)list.innerHTML=personTags.map(t=>`<span class="supplierchip">${esc(t)} <button type="button" title="タグ削除" onclick="deletePersonTag('${esc(t)}')" style="border:0;background:transparent;color:#b42318;font-weight:800;padding:0 3px">×</button></span>`).join('')||'<span class="small">登録タグはまだありません。</span>';
+ document.querySelectorAll('#itemRows .person-tag').forEach(sel=>{const old=sel.value;sel.innerHTML='<option value="">誰の分か（未指定）</option>'+personTags.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');if(personTags.includes(old))sel.value=old;});
+}
+async function addPersonTag(){
+ const name=$("newPersonTag").value.trim();if(!name){alert('登録する名前・タグを入力してください。');return;}
+ if(personTags.includes(name)){alert('同じタグは登録済みです。');return;}
+ try{const data=await apiCall('upsertPersonTag',{name});personTags=data.personTags||[];saveSharedCache();renderPersonTags();$("newPersonTag").value='';setSharedStatus('担当タグを全員に共有しました');}
+ catch(e){alert('タグを登録できませんでした。'+e.message);}
+}
+async function deletePersonTag(name){
+ if(!confirm('「'+name+'」をタグ一覧から削除しますか？\n過去の注文履歴に保存済みのタグは残ります。'))return;
+ try{const data=await apiCall('deletePersonTag',{name});personTags=data.personTags||[];saveSharedCache();renderPersonTags();setSharedStatus('担当タグを削除しました');}
+ catch(e){alert('タグを削除できませんでした。'+e.message);}
+}
 function normalizeSearchText(value){
  return String(value??'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[\s　]+/g,'');
 }
@@ -379,6 +400,7 @@ function addItem(name='',qty=''){
  const previous=$('itemRows').lastElementChild;
  const keepMaker=previous?.querySelector('.db-maker')?.value||'';
  const keepProduct=previous?.querySelector('.db-product')?.value||'';
+ const inheritedTag=previous?.querySelector('.person-tag')?.value||'';
  let tr=document.createElement('tr');
  tr.innerHTML=`<td><div class="db-controls">
  <input class="db-search" placeholder="商品検索（表記揺れ・部分一致対応）" autocomplete="off">
@@ -387,7 +409,7 @@ function addItem(name='',qty=''){
  <select class="db-maker"><option value="">メーカーを選択</option>${DB_MAKERS.map(m=>`<option value="${esc(m)}">${esc(makerLabel(m))}</option>`).join('')}</select>
  <select class="db-product" disabled><option value="">先にメーカーを選択</option></select>
  <select class="db-variant" disabled><option value="">バリエーション</option></select><select class="db-size" disabled style="display:none"><option value="">サイズを選択</option></select>
- </div></td><td><textarea class="iname" rows="1" placeholder="商品名・規格（手入力OK）">${esc(name)}</textarea></td><td><input class="qty" type="number" min="0" step="any" value="${esc(qty)}"></td><td><button class="danger" onclick="this.closest('tr').remove()">×</button></td>`;
+ </div></td><td><textarea class="iname" rows="1" placeholder="商品名・規格（手入力OK）">${esc(name)}</textarea><select class="person-tag" aria-label="誰の分か"><option value="">誰の分か（未指定）</option>${personTags.map(t=>`<option value="${esc(t)}" ${t===inheritedTag?'selected':''}>${esc(t)}</option>`).join('')}</select></td><td><input class="qty" type="number" min="0" step="any" value="${esc(qty)}"></td><td><button class="danger" onclick="this.closest('tr').remove()">×</button></td>`;
  $('itemRows').appendChild(tr);
  const nameField=tr.querySelector('.iname');resizeItemName(nameField);nameField.addEventListener('input',()=>resizeItemName(nameField));
  const search=tr.querySelector('.db-search'),result=tr.querySelector('.db-result'),maker=tr.querySelector('.db-maker'),product=tr.querySelector('.db-product'),variant=tr.querySelector('.db-variant'),sizeSelect=tr.querySelector('.db-size');
@@ -516,7 +538,7 @@ function newOrder(){if(confirm('注文内容をクリアして新規注文にし
 function saveDraft(){let data={date:$('orderDate').value,no:$('orderNo').value,sender:$('sender').value,subject:$('subject').value,notes:$('notes').value,supplier:$('supplierName').value,fax:$('supplierFax').value,address:$('supplierAddress').value,items:[...document.querySelectorAll('#itemRows tr')].map(r=>[r.querySelector('.iname').value,r.querySelector('.qty').value])};localStorage.setItem('faxorder_draft',JSON.stringify(data));alert('このブラウザーに注文内容を一時保存しました。')}
 async function saveOrderHistory(rows){
  const now=new Date(),no=$('orderNo').value.trim()||createOrderNumber();
- const record={id:no,date:$('orderDate').value||now.toISOString().slice(0,10),createdAt:now.toISOString(),operator:$('sender').value.trim(),supplier:$('supplierName').value.trim(),fax:$('supplierFax').value.trim(),items:rows.map((x,i)=>({id:no+'-'+i,maker:x.maker||'',name:x.name,qty:x.qty,received:false})),notes:$('notes').value};
+ const record={id:no,date:$('orderDate').value||now.toISOString().slice(0,10),createdAt:now.toISOString(),operator:$('sender').value.trim(),supplier:$('supplierName').value.trim(),fax:$('supplierFax').value.trim(),items:rows.map((x,i)=>({id:no+'-'+i,maker:x.maker||'',name:x.name,qty:x.qty,tag:x.tag||'',received:false})),notes:$('notes').value};
  // 同じ注文番号がある場合は確認を挟まず最新内容で更新する。
  setSharedStatus('注文履歴を共有保存しています…');
  try{const saved=await apiCall('saveOrder',{record});const ix=orders.findIndex(o=>o.id===saved.id);if(ix>=0)orders[ix]=saved;else orders.unshift(saved);saveSharedCache();$('orderNo').value=no;renderHistory();setSharedStatus('注文履歴を全員に共有しました');return true;}catch(e){setSharedStatus('注文履歴の保存に失敗しました');alert('共有保存に失敗しました。印刷前に通信状態を確認してください。\n'+e.message);return false;}
@@ -538,8 +560,8 @@ function renderHistory(){
    supplierFilter.value=historySuppliers.includes(selectedSupplier)?selectedSupplier:'all';
  }
  const maker=supplierFilter?.value||'all';
- const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.map(i=>i.name)].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+ const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.flatMap(i=>[i.name,i.tag||''])].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
+ $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
 }
 async function editHistoryQuantity(oid,iid){
   const order=orders.find(o=>String(o.id)===String(oid));
@@ -983,7 +1005,8 @@ function getOrderRows(){
      return {
        maker:makerKey?makerLabel(makerKey):'',
        name:r.querySelector('.iname').value.trim(),
-       qty:r.querySelector('.qty').value
+       qty:r.querySelector('.qty').value,
+       tag:r.querySelector('.person-tag')?.value||''
      };
    })
    .filter(x=>x.name||x.qty||x.maker);
@@ -1003,8 +1026,8 @@ async function refreshSharedData(silent=false){
  if(!silent&&!sharedReady)setSharedStatus('共有データを読み込んでいます…');
  try{
   const data=await apiCall('getData');
-  suppliers=data.suppliers||[];orders=data.orders||[];sharedReady=true;
-  saveSharedCache();renderSuppliers();renderHistory();
+  suppliers=data.suppliers||[];orders=data.orders||[];personTags=Array.isArray(data.personTags)?data.personTags:[];sharedReady=true;
+  saveSharedCache();renderSuppliers();renderPersonTags();renderHistory();
   setSharedStatus('共有データに接続中｜最新情報に同期済み');
  }catch(e){
   if(!sharedReady){setSharedStatus('共有データに接続できません。保存済みデータがあれば引き続き表示します。');if(!silent)alert('共有データに接続できませんでした。\n'+e.message);}
