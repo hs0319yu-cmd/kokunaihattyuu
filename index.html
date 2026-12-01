@@ -458,8 +458,12 @@ function addItem(name='',qty=''){
  function selectRecord(item){
   if(!item)return;
   const sp=splitName(item.name);maker.value=item.maker;fillProducts(sp.base);
-  const target=dims(item);const rows=filteredRows();const primaries=[...new Set(rows.map(x=>dims(x).primary))];
-  setOptions(variant,'デザイン・種類を選択',primaries);const pi=primaries.indexOf(target.primary);if(pi>=0)variant.value=String(pi);
+  const target=dims(item);const rows=filteredRows();const primaries=[...new Set(rows.map(x=>String(dims(x).primary||'').trim()).filter(Boolean))];
+  // selectRecord経由でも選択肢の実データ配列を必ず同期する。
+  // ここが未同期だと、検索・通常リストから選んだ後にサイズ候補の参照先がずれ、
+  // Mなど一部サイズが選べない／別サイズとして扱われることがある。
+  variant._values=primaries;
+  setOptions(variant,'デザイン・種類を選択',primaries);const pi=primaries.indexOf(String(target.primary||'').trim());if(pi>=0)variant.value=String(pi);
   updateSecondary(target.secondary,target.tertiary);
   setItemName(tr,buildDbItemDisplayName(item));applyMakerToSupplier(item.maker,false);
  }
@@ -500,7 +504,7 @@ function addItem(name='',qty=''){
   const x=rows.find(x=>dims(x).tertiary===tertiary)||rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));
  }
  function fillVariants(selectedPrimary='',selectedSecondary='',selectedTertiary=''){
-  const rows=filteredRows();const values=[...new Set(rows.map(x=>dims(x).primary))];variant._values=values;setOptions(variant,'デザイン・種類を選択',values);
+  const rows=filteredRows();const values=[...new Set(rows.map(x=>String(dims(x).primary||'').trim()).filter(Boolean))];variant._values=values;setOptions(variant,'デザイン・種類を選択',values);
   if(selectedPrimary&&values.includes(selectedPrimary)){variant.value=String(values.indexOf(selectedPrimary));updateSecondary(selectedSecondary,selectedTertiary);}else{setOptions(sizeSelect,'色・仕様を選択',[],false);setOptions(detailSelect,'サイズを選択',[],false);}
  }
  function fillProducts(selected=''){
