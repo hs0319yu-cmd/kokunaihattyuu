@@ -148,85 +148,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
-.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}
-/* 履歴画面：スマートフォン専用カード表示（表示のみ。履歴データ処理は変更しない） */
-@media (max-width:700px){
-  #orderHistorySection{padding:12px 10px;margin:10px}
-  #orderHistorySection h2{font-size:17px;margin:0 0 14px}
-  #orderHistorySection > .grid{display:grid;grid-template-columns:1fr;gap:9px}
-  #orderHistorySection #historyList{width:100%;min-width:0}
-  #historyList .history-order{
-    display:block;width:100%;min-width:0;
-    margin:12px 0;padding:12px;
-    background:#fff;border:1px solid #d5deea;border-radius:12px;
-    box-shadow:0 2px 7px rgba(25,45,75,.07);
-  }
-  #historyList .history-order-head{
-    display:flex;flex-direction:column;align-items:stretch;gap:10px;
-    padding:0 0 11px;margin:0 0 10px;
-    border-bottom:1px solid #e2e8f0;
-    font-size:13px;line-height:1.65;overflow-wrap:anywhere;
-  }
-  #historyList .history-order-head > div:first-child{min-width:0}
-  #historyList .history-order-head b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-  #historyList .history-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
-  #historyList .history-actions button{
-    min-height:42px;padding:9px 8px;font-size:13px;border-radius:8px;
-  }
-  #historyList table.history-table{
-    display:block;width:100%;margin:0;border:0;border-collapse:separate;
-    border-spacing:0;table-layout:fixed;font-size:14px;
-  }
-  #historyList .history-table thead{display:none}
-  #historyList .history-table tbody{
-    display:flex;flex-direction:column;gap:9px;width:100%;
-  }
-  #historyList .history-table tbody tr{
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    gap:9px;width:100%;padding:11px;
-    background:#f7f9fc;border:1px solid #dce4ee;border-radius:10px;
-  }
-  #historyList .history-table tbody td{
-    display:block;min-width:0;width:auto!important;
-    padding:0;border:0;background:transparent;vertical-align:top;
-    overflow-wrap:anywhere;
-  }
-  #historyList .history-table tbody td:first-child{grid-column:1 / -1}
-  #historyList .history-item-name{
-    display:flex;flex-wrap:wrap;align-items:center;gap:7px;
-    min-width:0;font-size:15px;font-weight:700;line-height:1.55;
-  }
-  #historyList .history-item-name > span:first-child{
-    min-width:0;overflow-wrap:anywhere;word-break:break-word;
-  }
-  #historyList .item-status{
-    display:inline-flex;align-items:center;flex:0 0 auto;
-    padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;
-  }
-  #historyList .history-table tbody td:nth-child(2),
-  #historyList .history-table tbody td:nth-child(3){
-    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
-    min-width:0;font-size:14px;
-  }
-  #historyList .history-table tbody td:nth-child(2)::before{
-    content:"数量";display:block;color:#667085;font-size:11px;font-weight:700;
-  }
-  #historyList .history-table tbody td:nth-child(3)::before{
-    content:"入荷状況";display:block;color:#667085;font-size:11px;font-weight:700;
-  }
-  #historyList .history-qty-edit{
-    margin:0!important;padding:7px 9px!important;min-height:36px;
-    font-size:12px!important;white-space:nowrap;
-  }
-  #historyList .status-select{
-    display:block;width:100%;max-width:100%;min-width:0;
-    min-height:42px;padding:8px 9px;font-size:14px;
-    border:1px solid #cbd5e1;border-radius:8px;background:#fff;
-  }
-  #historyList .small{padding:12px 4px;line-height:1.6}
-}
-
-</style>
+.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}</style>
 </head>
 <body>
 <div class="app">
@@ -464,116 +386,98 @@ function addItem(name='',qty=''){
  <select class="db-result" hidden></select>
  <select class="db-maker"><option value="">メーカーを選択</option>${DB_MAKERS.map(m=>`<option value="${esc(m)}">${esc(makerLabel(m))}</option>`).join('')}</select>
  <select class="db-product" disabled><option value="">先にメーカーを選択</option></select>
- <select class="db-variant" disabled><option value="">デザイン・種類を選択</option></select><select class="db-size" disabled><option value="">サイズを選択</option></select>
+ <select class="db-variant" disabled><option value="">デザイン・種類を選択</option></select>
+ <select class="db-size" disabled style="display:none"><option value="">色・仕様を選択</option></select>
+ <select class="db-detail" disabled style="display:none"><option value="">サイズを選択</option></select>
  </div></td><td><textarea class="iname" rows="1" placeholder="商品名・規格（手入力OK）">${esc(name)}</textarea></td><td><input class="qty" type="number" min="0" step="any" value="${esc(qty)}"></td><td><button class="danger" onclick="this.closest('tr').remove()">×</button></td>`;
  $('itemRows').appendChild(tr);
  const nameField=tr.querySelector('.iname');resizeItemName(nameField);nameField.addEventListener('input',()=>resizeItemName(nameField));
- const search=tr.querySelector('.db-search'),result=tr.querySelector('.db-result'),maker=tr.querySelector('.db-maker'),product=tr.querySelector('.db-product'),variant=tr.querySelector('.db-variant'),sizeSelect=tr.querySelector('.db-size');
- function isTsubaTomProduct(value){return value==='鍔友';}
- function getProductRows(){return isTsubaTomProduct(product.value)?PRODUCT_DB.filter(x=>x.maker===maker.value&&/^鍔友/.test(x.name)):PRODUCT_DB.filter(x=>x.maker===maker.value&&x.name===product.value);}
- function fillProducts(selected=''){
-  const names=PRODUCT_DB.filter(x=>x.maker===maker.value).map(x=>x.name);
-  const arr=[...new Set(names.map(n=>/^鍔友/.test(n)?'鍔友':n))].sort((a,b)=>a.localeCompare(b,'ja'));
-  product.innerHTML='<option value="">商品名を選択</option>'+arr.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
-  product.disabled=!maker.value;if(selected&&arr.includes(selected))product.value=selected;fillVariants();
- }
+ const search=tr.querySelector('.db-search'),result=tr.querySelector('.db-result'),maker=tr.querySelector('.db-maker'),product=tr.querySelector('.db-product'),variant=tr.querySelector('.db-variant'),sizeSelect=tr.querySelector('.db-size'),detailSelect=tr.querySelector('.db-detail');
  let variantCodeFilter='';
- function fillVariants(selectedIndex=-1,codeFilter=variantCodeFilter,selectedSize=''){
-  const all=getProductRows();const arr=codeFilter?all.filter(x=>normalizeSearchText(x.code)===normalizeSearchText(codeFilter)):all;
-  variant._rows=arr;
-  const designOf=x=>isTsubaTomProduct(product.value)?x.name.replace(/^鍔友\s*/, '').trim():(String(x.kind||'').trim()||'標準');
-  const designs=[...new Set(arr.map(designOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
-  variant._designs=designs;
-  variant.innerHTML='<option value="">デザイン・種類を選択</option>'+designs.map((d,i)=>`<option value="${i}">${esc(d)}</option>`).join('');
-  variant.disabled=!product.value||!designs.length;
-  sizeSelect.style.display='block';sizeSelect.innerHTML='<option value="">先にデザイン・種類を選択</option>';sizeSelect.disabled=true;
-  if(selectedIndex>=0&&arr[selectedIndex]){
-   const x=arr[selectedIndex],d=designOf(x),di=designs.indexOf(d);
-   if(di>=0){variant.value=String(di);fillSizes(d,selectedSize||x.size);}
-  }
+ const norm=v=>normalizeSearchText(String(v||'').replace(/[　\s]+/g,''));
+ const ageSuffixes=['少年用','大人用','幼年用','中学生用','高校生用','一般用','女性用','子供用','小学生用','中学生・高校生用'];
+ const colors=['ブラック','ホワイト','黒','白','赤','青','紺','緑','黄','黄色','橙','オレンジ','ピンク','ワイン','紫','茶','ブラウン','グレー','灰','水色','金','銀','透明','クリア'];
+ function splitName(raw){
+  const n=String(raw||'').trim().replace(/　/g,' ').replace(/\s+/g,' ');
+  if(/^鍔友\s*/.test(n))return {base:'鍔友',primary:n.replace(/^鍔友\s*/,'').trim(),isGrouped:true};
+  for(const suffix of ageSuffixes){if(n.endsWith(suffix)&&n.length>suffix.length+2)return {base:n.slice(0,-suffix.length).trim(),primary:suffix,isGrouped:true};}
+  for(const c of colors){const re=new RegExp('(?:\\s+)'+c+'$');if(re.test(n)){const b=n.replace(re,'').trim();if(b.length>=3)return {base:b,primary:c,isGrouped:true};}}
+  return {base:n,primary:'',isGrouped:false};
  }
- function currentDesignRows(design){
-  const rows=variant._rows||[];
-  return rows.filter(x=>(isTsubaTomProduct(product.value)?x.name.replace(/^鍔友\s*/, '').trim():(String(x.kind||'').trim()||'標準'))===design);
+ function allMakerRows(){return PRODUCT_DB.filter(x=>x.maker===maker.value);}
+ function familyBase(x){return splitName(x.name).base;}
+ function getProductRows(){return allMakerRows().filter(x=>familyBase(x)===product.value);}
+ function dims(x){
+  const sp=splitName(x.name);const primary=sp.isGrouped?sp.primary:(String(x.kind||'').trim()||'標準');
+  const secondary=sp.isGrouped?String(x.kind||'').trim():String(x.size||'').trim();
+  const tertiary=sp.isGrouped?String(x.size||'').trim():'';
+  return {primary,secondary,tertiary,sp};
  }
- function fillSizes(design,selectedSize=''){
-  const rows=currentDesignRows(design);
-  const sizes=[...new Set(rows.map(x=>String(x.size||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
-  sizeSelect.innerHTML='<option value="">サイズを選択</option>'+sizes.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
-  sizeSelect.disabled=!sizes.length;
-  if(selectedSize&&sizes.includes(selectedSize))sizeSelect.value=selectedSize;
-  if(!sizes.length&&rows.length===1)setItemName(tr,buildDbItemDisplayName(rows[0]));
-  else if(sizeSelect.value){const exact=rows.find(x=>String(x.size||'').trim()===sizeSelect.value);if(exact)setItemName(tr,buildDbItemDisplayName(exact));}
+ function filteredRows(){const rows=getProductRows();return variantCodeFilter?rows.filter(x=>norm(x.code)===norm(variantCodeFilter)):rows;}
+ function setOptions(sel,placeholder,values,show=true){sel.innerHTML=`<option value="">${placeholder}</option>`+values.map((v,i)=>`<option value="${i}">${esc(v)}</option>`).join('');sel.disabled=!values.length;sel.style.display=show?'':'none';}
+ function findRow(primary,secondary='',tertiary=''){
+  return filteredRows().find(x=>{const d=dims(x);return d.primary===primary&&d.secondary===secondary&&d.tertiary===tertiary;});
  }
- function selectedDesign(){return variant._designs?.[Number(variant.value)]||'';}
- function chooseDbRow(design,size=''){
-  const rows=currentDesignRows(design);
-  const found=rows.find(x=>String(x.size||'').trim()===String(size||'').trim()) || (rows.length===1?rows[0]:null);
-  if(found)setItemName(tr,buildDbItemDisplayName(found));
+ function selectRecord(item){
+  if(!item)return;
+  const sp=splitName(item.name);maker.value=item.maker;fillProducts(sp.base);
+  const target=dims(item);const rows=filteredRows();const primaries=[...new Set(rows.map(x=>dims(x).primary))];
+  setOptions(variant,'デザイン・種類を選択',primaries);const pi=primaries.indexOf(target.primary);if(pi>=0)variant.value=String(pi);
+  updateSecondary(target.secondary,target.tertiary);
+  setItemName(tr,buildDbItemDisplayName(item));applyMakerToSupplier(item.maker,false);
  }
-
- function applySearchMatch(x){
-  if(!x)return;
-  const matchedItem=x.item||PRODUCT_DB.find(p=>p.maker===x.maker&&p.name===x.name);
-  if(!matchedItem)return;
-  const makerKey=matchedItem.maker,canonicalName=matchedItem.name;
-  maker.value=makerKey;fillProducts(/^鍔友/.test(canonicalName)?'鍔友':canonicalName);
-  const queryCodes=String(search.value||'').match(/[A-Za-z]{1,6}[-ー－]?[0-9]{1,5}[A-Za-z0-9-]*/g)||[];
-  const exactQueryCode=queryCodes.map(normalizeSearchText).find(code=>normalizeSearchText(matchedItem.code)===code);
-  variantCodeFilter=exactQueryCode||'';
-  fillVariants(-1,variantCodeFilter);
-  const design=/^鍔友/.test(canonicalName)?canonicalName.replace(/^鍔友\s*/,'').trim():(String(matchedItem.kind||'').trim()||'標準');
-  const di=(variant._designs||[]).indexOf(design);
-  if(di>=0){variant.value=String(di);fillSizes(design,matchedItem.size||'');}
-  if(!matchedItem.size)chooseDbRow(design,'');
-  setItemName(tr,buildDbItemDisplayName(matchedItem));
-  applyMakerToSupplier(makerKey,false);
+ function updateSecondary(selectedSecondary='',selectedTertiary=''){
+  const primary=primariesNow()[Number(variant.value)];
+  if(!primary){setOptions(sizeSelect,'色・仕様を選択',[],false);setOptions(detailSelect,'サイズを選択',[],false);return;}
+  const rows=filteredRows().filter(x=>dims(x).primary===primary);
+  const secondaries=[...new Set(rows.map(x=>dims(x).secondary).filter(Boolean))];
+  if(!secondaries.length){setOptions(sizeSelect,'色・仕様を選択',[],false);setOptions(detailSelect,'サイズを選択',[],false);const x=rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));return;}
+  setOptions(sizeSelect,'色・仕様を選択',secondaries,true);
+  if(selectedSecondary&&secondaries.includes(selectedSecondary))sizeSelect.value=String(secondaries.indexOf(selectedSecondary));
+  updateTertiary(selectedTertiary);
  }
-
- function showSearch(){
-  const q=search.value.trim();
-  if(!q){
-   result.innerHTML='';
-   result.hidden=true;
-   result._matches=[];
-   return;
-  }
-  const matches=getSearchMatches(q);
-  result._matches=matches;
-  if(!matches.length){
-   result.innerHTML='<option value="" selected>該当商品なし</option>';
-   result.hidden=false;
-   return;
-  }
-  result.innerHTML=matches.map((x,i)=>`<option value="${i}">${esc(x.name)}（${esc(makerLabel(x.maker))}）　${x.variants}バリエーション　[${x.score}点]</option>`).join('');
-  result.hidden=false;
-  // 入力中はスコア最上位の商品を自動選択し、メーカー・商品欄にも即時反映する。
-  result.value='0';
-  applySearchMatch(matches[0]);
+ function primariesNow(){return variant._values||[];}
+ function updateTertiary(selected=''){
+  const primary=primariesNow()[Number(variant.value)],secondary=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))][Number(sizeSelect.value)];
+  if(!primary)return;
+  const rows=filteredRows().filter(x=>{const d=dims(x);return d.primary===primary&&d.secondary===secondary;});
+  const tertiary=[...new Set(rows.map(x=>dims(x).tertiary).filter(Boolean))];
+  if(tertiary.length){setOptions(detailSelect,'サイズを選択',tertiary,true);if(selected&&tertiary.includes(selected))detailSelect.value=String(tertiary.indexOf(selected));}
+  else{setOptions(detailSelect,'サイズを選択',[],false);const x=rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));}
+  if(tertiary.length&&detailSelect.value!=='')chooseCurrent();
  }
- search.addEventListener('input',showSearch);
- result.addEventListener('change',()=>applySearchMatch(result._matches?.[Number(result.value)]));
+ function chooseCurrent(){
+  const primary=primariesNow()[Number(variant.value)];const secondaries=[...new Set(filteredRows().filter(x=>dims(x).primary===primary).map(x=>dims(x).secondary).filter(Boolean))];const secondary=secondaries[Number(sizeSelect.value)];
+  const rows=filteredRows().filter(x=>{const d=dims(x);return d.primary===primary&&d.secondary===secondary;});
+  const tertiaries=[...new Set(rows.map(x=>dims(x).tertiary).filter(Boolean))];const tertiary=tertiaries[Number(detailSelect.value)]||'';
+  const x=rows.find(x=>dims(x).tertiary===tertiary)||rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));
+ }
+ function fillVariants(selectedPrimary='',selectedSecondary='',selectedTertiary=''){
+  const rows=filteredRows();const values=[...new Set(rows.map(x=>dims(x).primary))];variant._values=values;setOptions(variant,'デザイン・種類を選択',values);
+  if(selectedPrimary&&values.includes(selectedPrimary)){variant.value=String(values.indexOf(selectedPrimary));updateSecondary(selectedSecondary,selectedTertiary);}else{setOptions(sizeSelect,'色・仕様を選択',[],false);setOptions(detailSelect,'サイズを選択',[],false);}
+ }
+ function fillProducts(selected=''){
+  const rows=allMakerRows();const names=[...new Set(rows.map(x=>familyBase(x)))].sort((a,b)=>a.localeCompare(b,'ja'));
+  product.innerHTML='<option value="">商品を選択</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');product.disabled=!maker.value;
+  if(selected&&names.includes(selected))product.value=selected;fillVariants();
+ }
+ function applySearchMatch(x){if(!x)return;const item=x.item||PRODUCT_DB.find(p=>p.maker===x.maker&&p.name===x.name);if(!item)return;
+  const codes=String(search.value||'').match(/[A-Za-z]{1,6}[-ー－]?[0-9]{1,5}[A-Za-z0-9-]*/g)||[];
+  const code=codes.map(norm).find(c=>norm(item.code)===c);variantCodeFilter=code||'';selectRecord(item);
+ }
+ function showSearch(){const q=search.value.trim();if(!q){result.innerHTML='';result.hidden=true;result._matches=[];return;}const matches=getSearchMatches(q);result._matches=matches;if(!matches.length){result.innerHTML='<option value="" selected>該当商品なし</option>';result.hidden=false;return;}result.innerHTML=matches.map((x,i)=>`<option value="${i}">${esc(x.name)}（${esc(makerLabel(x.maker))}）　${x.variants}バリエーション　[${x.score}点]</option>`).join('');result.hidden=false;result.value='0';applySearchMatch(matches[0]);}
+ search.addEventListener('input',showSearch);result.addEventListener('change',()=>applySearchMatch(result._matches?.[Number(result.value)]));
  maker.addEventListener('change',()=>{variantCodeFilter='';fillProducts();applyMakerToSupplier(maker.value)});
- product.addEventListener('change',()=>{variantCodeFilter='';fillVariants(-1,'')});
- variant.addEventListener('change',()=>{const d=selectedDesign();if(d)fillSizes(d);else{sizeSelect.innerHTML='<option value="">先にデザイン・種類を選択</option>';sizeSelect.disabled=true;}});
- sizeSelect.addEventListener('change',()=>chooseDbRow(selectedDesign(),sizeSelect.value));
- if(keepMaker){
-  maker.value=keepMaker;
-  fillProducts(keepProduct);
-  applyMakerToSupplier(keepMaker);
- }
+ product.addEventListener('change',()=>{variantCodeFilter='';fillVariants()});
+ variant.addEventListener('change',()=>{updateSecondary();});
+ sizeSelect.addEventListener('change',()=>updateTertiary());detailSelect.addEventListener('change',chooseCurrent);
+ if(keepMaker){maker.value=keepMaker;fillProducts(keepProduct);applyMakerToSupplier(keepMaker);}
  tr._setMaker=(makerKey,productName='',variantText='',codeFilter='')=>{
-  maker.value=makerKey;variantCodeFilter=codeFilter?normalizeSearchText(codeFilter):'';
-  const groupedTsuba=/^鍔友/.test(String(productName||''));
-  fillProducts(groupedTsuba?'鍔友':productName);
-  if(product.value){
-   fillVariants(-1,variantCodeFilter);
-   const all=variant._rows||[];const norm=v=>normalizeSearchText(String(v||''));
-   let target=null;
-   if(groupedTsuba){const d=String(productName).replace(/^鍔友\s*/,'').trim();target=all.find(y=>y.name.replace(/^鍔友\s*/,'').trim()===d&&(!variantText||norm(y.size)===norm(variantText)));}
-   else if(variantText){target=all.find(y=>norm(y.size)===norm(variantText)||norm([y.kind,y.size,y.code].filter(Boolean).join(' / '))===norm(variantText)||norm([y.kind,y.size,y.code].filter(Boolean).join(' '))===norm(variantText));}
-   if(target){const d=groupedTsuba?target.name.replace(/^鍔友\s*/,'').trim():(String(target.kind||'').trim()||'標準');const di=(variant._designs||[]).indexOf(d);if(di>=0){variant.value=String(di);fillSizes(d,target.size||'');}setItemName(tr,buildDbItemDisplayName(target));}
-  }
+  maker.value=makerKey;variantCodeFilter=codeFilter?norm(codeFilter):'';
+  const item=PRODUCT_DB.find(x=>x.maker===makerKey&&x.name===productName&&( !variantCodeFilter||norm(x.code)===variantCodeFilter));
+  if(item){selectRecord(item);return;}
+  const family=productName?splitName(productName).base:'';fillProducts(family);
+  if(product.value===family&&variantText){const candidates=filteredRows().filter(x=>norm([x.kind,x.size,x.code].filter(Boolean).join(' / '))===norm(variantText)||norm(x.size)===norm(variantText));if(candidates[0])selectRecord(candidates[0]);}
  };
 }
 function applyMakerToSupplier(maker,applyToRows=true){
