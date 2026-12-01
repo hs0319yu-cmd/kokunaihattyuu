@@ -408,9 +408,13 @@ function addItem(name='',qty=''){
  function familyBase(x){return splitName(x.name).base;}
  function getProductRows(){return allMakerRows().filter(x=>familyBase(x)===product.value);}
  function dims(x){
-  const sp=splitName(x.name);const primary=sp.isGrouped?sp.primary:(String(x.kind||'').trim()||'標準');
-  const secondary=sp.isGrouped?String(x.kind||'').trim():String(x.size||'').trim();
-  const tertiary=sp.isGrouped?String(x.size||'').trim():'';
+  const sp=splitName(x.name);const kind=String(x.kind||'').trim(),size=String(x.size||'').trim();
+  const primary=sp.isGrouped?sp.primary:(kind||'標準');
+  // Grouped product names (e.g. color/age suffixes) may have no kind value.
+  // In that case promote size into the next selectable level instead of
+  // leaving it stranded in the hidden third selector.
+  const secondary=sp.isGrouped?(kind||size):size;
+  const tertiary=sp.isGrouped&&kind?size:'';
   return {primary,secondary,tertiary,sp};
  }
  function filteredRows(){const rows=getProductRows();return variantCodeFilter?rows.filter(x=>norm(x.code)===norm(variantCodeFilter)):rows;}
@@ -432,7 +436,8 @@ function addItem(name='',qty=''){
   const rows=filteredRows().filter(x=>dims(x).primary===primary);
   const secondaries=[...new Set(rows.map(x=>dims(x).secondary).filter(Boolean))];
   if(!secondaries.length){setOptions(sizeSelect,'色・仕様を選択',[],false);setOptions(detailSelect,'サイズを選択',[],false);const x=rows[0];if(x)setItemName(tr,buildDbItemDisplayName(x));return;}
-  setOptions(sizeSelect,'色・仕様を選択',secondaries,true);
+  const secondaryIsSize=rows.length>0&&rows.every(x=>{const d=dims(x);return !!String(x.size||'').trim()&&d.secondary===String(x.size||'').trim();});
+  setOptions(sizeSelect,secondaryIsSize?'サイズを選択':'色・仕様を選択',secondaries,true);
   if(selectedSecondary&&secondaries.includes(selectedSecondary))sizeSelect.value=String(secondaries.indexOf(selectedSecondary));
   updateTertiary(selectedTertiary);
  }
