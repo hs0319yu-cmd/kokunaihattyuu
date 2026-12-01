@@ -122,6 +122,25 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .history-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
 .history-table th,.history-table td{border:1px solid #d8dee8;padding:8px;text-align:left}
 .history-table th{background:#f2f5f9}.status-select{max-width:130px;padding:6px}
+.history-mobile-items{display:none}
+@media(max-width:700px){
+ .history-desktop-table{display:none!important}
+ .history-mobile-items{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+ .history-mobile-item{background:#f8fafc;border:1px solid #dbe3ed;border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+ .history-mobile-product{font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;color:#172b4d}
+ .history-mobile-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#667085}
+ .history-mobile-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+ .history-mobile-controls>div,.history-mobile-controls>label{display:flex;flex-direction:column;gap:5px;min-width:0}
+ .history-mobile-label{font-size:11px;color:#667085;font-weight:700}
+ .history-mobile-controls strong{font-size:16px}
+ .history-mobile-controls button{align-self:flex-start;min-height:34px;padding:6px 10px;font-size:12px}
+ .history-mobile-controls .status-select{width:100%;max-width:none;min-height:40px;font-size:14px}
+ .history-order-head{gap:9px}
+ .history-order-head>div:first-child{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+ .history-actions{width:100%}
+ .history-actions button{flex:1;min-height:40px}
+}
+
 @media print{.pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}.psign{text-align:right;line-height:1.45;font-size:9pt}.psign .company{font-size:12pt;font-weight:700;color:#a00000;border:2px solid #a00000;display:inline-block;padding:5px 9px;margin-bottom:5px;letter-spacing:.08em}.psign strong{font-size:10pt}}
 
 #pdfPreviewModal{display:none;position:fixed;inset:0;background:#0009;z-index:9999;padding:3vh 3vw}
@@ -364,9 +383,10 @@ function getSearchMatches(query){
  }
  for(const item of source){
   const score=searchScore(query,item);if(!score)continue;
-  const key=item.maker+'\u0000'+item.name;
+  const groupedName=canonicalProductName(item.name);
+  const key=item.maker+'\u0000'+groupedName;
   const current=groups.get(key);
-  if(!current)groups.set(key,{maker:item.maker,name:item.name,score,variants:1,item});
+  if(!current)groups.set(key,{maker:item.maker,name:groupedName,score,variants:1,item});
   else{
    current.variants++;
    if(score>current.score){current.score=score;current.item=item;}
@@ -374,6 +394,10 @@ function getSearchMatches(query){
  }
  return [...groups.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ja')).slice(0,150);
 }
+function isAcrylicColorTsubaName(value){return /^アクリルカラー鍔\s*/.test(String(value||''));}
+function isGroupedTsubaName(value){return /^鍔友/.test(String(value||''))||isAcrylicColorTsubaName(value);}
+function canonicalProductName(value){const name=String(value||'').trim();return isAcrylicColorTsubaName(name)?'アクリルカラー鍔':(/^鍔友/.test(name)?'鍔友':name);}
+function groupedTsubaVariantName(value){const name=String(value||'').trim();if(isAcrylicColorTsubaName(name))return name.replace(/^アクリルカラー鍔\s*/, '').trim();return name.replace(/^鍔友\s*/, '').trim();}
 function buildDbItemDisplayName(item){
  if(!item)return '';
  const name=String(item.name||'').trim();
@@ -387,6 +411,7 @@ function buildDbItemDisplayName(item){
   return [cleanName,size].filter(Boolean).join(' ');
  }
  if(/^鍔友/.test(name)){const design=name.replace(/^鍔友\s*/, '').trim();return ['鍔友',design,size].filter(Boolean).join(' ');}
+ if(isAcrylicColorTsubaName(name)){const color=groupedTsubaVariantName(name);return ['アクリルカラー鍔',color,size].filter(Boolean).join(' ');}
  const parts=[name];
  const base=normalizeSearchText(name);
  if(kind && !base.includes(normalizeSearchText(kind)))parts.push(kind);
@@ -414,23 +439,25 @@ function addItem(name='',qty=''){
  const nameField=tr.querySelector('.iname');resizeItemName(nameField);nameField.addEventListener('input',()=>resizeItemName(nameField));
  const search=tr.querySelector('.db-search'),result=tr.querySelector('.db-result'),maker=tr.querySelector('.db-maker'),product=tr.querySelector('.db-product'),variant=tr.querySelector('.db-variant'),sizeSelect=tr.querySelector('.db-size');
  function isTsubaTomProduct(value){return value==='鍔友';}
- function getProductRows(){return isTsubaTomProduct(product.value)?PRODUCT_DB.filter(x=>x.maker===maker.value&&/^鍔友/.test(x.name)):PRODUCT_DB.filter(x=>x.maker===maker.value&&x.name===product.value);}
+ function isAcrylicTsubaProduct(value){return value==='アクリルカラー鍔';}
+ function isGroupedTsubaProduct(value){return isTsubaTomProduct(value)||isAcrylicTsubaProduct(value);}
+ function getProductRows(){if(isTsubaTomProduct(product.value))return PRODUCT_DB.filter(x=>x.maker===maker.value&&/^鍔友/.test(x.name));if(isAcrylicTsubaProduct(product.value))return PRODUCT_DB.filter(x=>x.maker===maker.value&&isAcrylicColorTsubaName(x.name));return PRODUCT_DB.filter(x=>x.maker===maker.value&&x.name===product.value);}
  function fillProducts(selected=''){
   const names=PRODUCT_DB.filter(x=>x.maker===maker.value).map(x=>x.name);
-  const arr=[...new Set(names.map(n=>/^鍔友/.test(n)?'鍔友':n))].sort((a,b)=>a.localeCompare(b,'ja'));
+  const arr=[...new Set(names.map(n=>canonicalProductName(n)))].sort((a,b)=>a.localeCompare(b,'ja'));
   product.innerHTML='<option value="">商品を選択</option>'+arr.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   product.disabled=!maker.value;if(selected&&arr.includes(selected))product.value=selected;fillVariants();
  }
  let variantCodeFilter='';
  function fillVariants(selectedIndex=-1,codeFilter=variantCodeFilter,selectedSize=''){
   const all=getProductRows();const arr=codeFilter?all.filter(x=>normalizeSearchText(x.code)===normalizeSearchText(codeFilter)):all;
-  const isTsuba=isTsubaTomProduct(product.value);variant._rows=arr;
+  const isTsuba=isTsubaTomProduct(product.value);const isAcrylic=isAcrylicTsubaProduct(product.value);variant._rows=arr;
   const isKaProduct=/^KA[-‐‑–—]?\d/i.test(String(arr[0]?.code||'')) || /\bKA[-‐‑–—]?\d/i.test(String(product.value||''));
-  if(isTsuba){
-   const designs=[...new Set(arr.map(x=>x.name.replace(/^鍔友\s*/, '').trim()))].sort((a,b)=>a.localeCompare(b,'ja'));
-   variant._designs=designs;variant.innerHTML='<option value="">デザインを選択</option>'+designs.map((d,i)=>`<option value="${i}">${esc(d)}</option>`).join('');variant.disabled=!designs.length;
-   sizeSelect.style.display='block';sizeSelect.innerHTML='<option value="">先にデザインを選択</option>';sizeSelect.disabled=true;
-   if(selectedIndex>=0&&arr[selectedIndex]){const d=arr[selectedIndex].name.replace(/^鍔友\s*/, '').trim();const di=designs.indexOf(d);if(di>=0){variant.value=String(di);fillTsubaSizes(d,selectedSize||arr[selectedIndex].size);}}
+  if(isGroupedTsubaProduct(product.value)){
+   const designs=[...new Set(arr.map(x=>groupedTsubaVariantName(x.name)))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ja'));
+   variant._designs=designs;variant.innerHTML='<option value="">'+(isAcrylic?'色を選択':'デザインを選択')+'</option>'+designs.map((d,i)=>`<option value="${i}">${esc(d)}</option>`).join('');variant.disabled=!designs.length;
+   sizeSelect.style.display='block';sizeSelect.innerHTML='<option value="">先に'+(isAcrylic?'色':'デザイン')+'を選択</option>';sizeSelect.disabled=true;
+   if(selectedIndex>=0&&arr[selectedIndex]){const d=groupedTsubaVariantName(arr[selectedIndex].name);const di=designs.indexOf(d);if(di>=0){variant.value=String(di);fillTsubaSizes(d,selectedSize||arr[selectedIndex].size);}}
    return;
   }
   sizeSelect.style.display='none';sizeSelect.disabled=true;sizeSelect.innerHTML='<option value="">サイズを選択</option>';
@@ -438,7 +465,7 @@ function addItem(name='',qty=''){
   variant.disabled=!product.value||!arr.length;if(selectedIndex>=0&&arr[selectedIndex])variant.value=String(selectedIndex);
  }
  function fillTsubaSizes(design,selectedSize=''){
-  const rows=getProductRows().filter(x=>x.name.replace(/^鍔友\s*/, '').trim()===design);
+  const rows=getProductRows().filter(x=>groupedTsubaVariantName(x.name)===design);
   const sizes=[...new Set(rows.map(x=>x.size).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
   sizeSelect.innerHTML='<option value="">サイズを選択</option>'+sizes.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');sizeSelect.disabled=!sizes.length;
   if(selectedSize&&sizes.includes(selectedSize))sizeSelect.value=selectedSize;
@@ -452,13 +479,13 @@ function addItem(name='',qty=''){
   const makerKey=matchedItem.maker;
   const canonicalName=matchedItem.name;
   maker.value=makerKey;
-  fillProducts(/^鍔友/.test(canonicalName)?'鍔友':canonicalName);
+  fillProducts(canonicalProductName(canonicalName));
   // 検索で品番が特定できた場合、バリエーション欄も同じ品番だけ表示する。
   const queryCodes=String(search.value||'').match(/[A-Za-z]{1,6}[-ー－]?[0-9]{1,5}[A-Za-z0-9-]*/g)||[];
   const exactQueryCode=queryCodes.map(normalizeSearchText).find(code=>normalizeSearchText(matchedItem.code)===code);
   variantCodeFilter=exactQueryCode||'';
-  if(/^鍔友/.test(canonicalName)){
-   fillVariants(-1,'');const design=canonicalName.replace(/^鍔友\s*/, '').trim();const di=(variant._designs||[]).indexOf(design);
+  if(isGroupedTsubaName(canonicalName)){
+   fillVariants(-1,'');const design=groupedTsubaVariantName(canonicalName);const di=(variant._designs||[]).indexOf(design);
    if(di>=0){variant.value=String(di);fillTsubaSizes(design,matchedItem.size);}
   }else{
    const variants=PRODUCT_DB.filter(p=>p.maker===makerKey&&p.name===canonicalName&&(!variantCodeFilter||normalizeSearchText(p.code)===variantCodeFilter));
@@ -495,10 +522,10 @@ function addItem(name='',qty=''){
  maker.addEventListener('change',()=>{variantCodeFilter='';fillProducts();applyMakerToSupplier(maker.value)});
  product.addEventListener('change',()=>{variantCodeFilter='';fillVariants(-1,'')});
  variant.addEventListener('change',()=>{
-  if(isTsubaTomProduct(product.value)){const d=variant._designs?.[Number(variant.value)];if(d){fillTsubaSizes(d);setItemName(tr,'鍔友 '+d);}else{sizeSelect.innerHTML='<option value="">先にデザインを選択</option>';sizeSelect.disabled=true;}return;}
+  if(isGroupedTsubaProduct(product.value)){const d=variant._designs?.[Number(variant.value)];if(d){fillTsubaSizes(d);setItemName(tr,(isAcrylicTsubaProduct(product.value)?'アクリルカラー鍔 ':'鍔友 ')+d);}else{sizeSelect.innerHTML='<option value="">先に'+(isAcrylicTsubaProduct(product.value)?'色':'デザイン')+'を選択</option>';sizeSelect.disabled=true;}return;}
   const x=variant._rows?.[Number(variant.value)];if(x)setItemName(tr,buildDbItemDisplayName(x));
  });
- sizeSelect.addEventListener('change',()=>{const d=variant._designs?.[Number(variant.value)];const x=getProductRows().find(y=>y.name.replace(/^鍔友\s*/, '').trim()===d&&y.size===sizeSelect.value);if(x)setItemName(tr,buildDbItemDisplayName(x));});
+ sizeSelect.addEventListener('change',()=>{const d=variant._designs?.[Number(variant.value)];const x=getProductRows().find(y=>groupedTsubaVariantName(y.name)===d&&y.size===sizeSelect.value);if(x)setItemName(tr,buildDbItemDisplayName(x));});
  if(keepMaker){
   maker.value=keepMaker;
   fillProducts(keepProduct);
@@ -508,9 +535,9 @@ function addItem(name='',qty=''){
   maker.value=makerKey;
   // いつものリストからの選択でも、品番があれば同じ品番の行だけを表示する。
   variantCodeFilter=codeFilter?normalizeSearchText(codeFilter):'';
-  const groupedTsuba=/^鍔友/.test(String(productName||''));fillProducts(groupedTsuba?'鍔友':productName);
-  if(product.value==='鍔友'){
-   fillVariants(-1,'');if(groupedTsuba){const d=String(productName).replace(/^鍔友\s*/, '').trim();const di=(variant._designs||[]).indexOf(d);if(di>=0){variant.value=String(di);fillTsubaSizes(d,variantText||'');}}
+  const groupedTsuba=isGroupedTsubaName(productName);const groupedName=canonicalProductName(productName);fillProducts(groupedTsuba?groupedName:productName);
+  if(isGroupedTsubaProduct(product.value)){
+   fillVariants(-1,'');if(groupedTsuba){const d=groupedTsubaVariantName(productName);const di=(variant._designs||[]).indexOf(d);if(di>=0){variant.value=String(di);fillTsubaSizes(d,variantText||'');}}
   }else if(productName&&product.value===productName){
    const allVariants=PRODUCT_DB.filter(y=>y.maker===makerKey&&y.name===productName);const norm=v=>normalizeSearchText(String(v||''));const variants=variantCodeFilter?allVariants.filter(y=>norm(y.code)===variantCodeFilter):allVariants;
    fillVariants(-1,variantCodeFilter);let vi=-1;if(variantText){vi=variants.findIndex(y=>norm(y.size)===norm(variantText)||norm([y.kind,y.size,y.code].filter(Boolean).join(' / '))===norm(variantText)||norm([y.kind,y.size,y.code].filter(Boolean).join(' '))===norm(variantText));}
@@ -561,7 +588,7 @@ function renderHistory(){
  }
  const maker=supplierFilter?.value||'all';
  const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.flatMap(i=>[i.name,i.tag||''])].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+ $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${o.items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product">${esc(it.name)}</div><div class="history-mobile-meta"><span>誰の分</span>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
 }
 async function editHistoryQuantity(oid,iid){
   const order=orders.find(o=>String(o.id)===String(oid));
@@ -843,7 +870,7 @@ async function printOrderAndAskHistory(){
 }
 
 
-const USUAL_HIROYA_ITEMS = [{"name":"軽快バッグ　サイドポケット付","variant":"黒"},{"name":"軽快バッグ","variant":"黒"},{"name":"3WAY軽快バッグ","variant":"黒"},{"name":"ナイロン略式竹刀袋木刀入付チャック2本入Ｆ","variant":""},{"name":"ナイロン略式竹刀袋木刀入付チャック2本入E","variant":""},{"name":"ナイロン略式ワンタッチ2本入L","variant":""},{"name":"ナイロンリュックボストン　少年用","variant":""},{"name":"FA-R3S　3WAYナイロンリュックボストン　少年用","variant":""},{"name":"剣士の味方　KB-4　帆布　アンクルガード","variant":""},{"name":"SNチャック3本入れ（横ならべ）","variant":""},{"name":"逮捕術道衣　上衣・ズボン","variant":""},{"name":"拳王晒T/C空手衣","variant":""},{"name":"TONBOライトキャリー","variant":""},{"name":"TONBOライトボストン","variant":""},{"name":"TONBOライトシナイ","variant":""},{"name":"KB-1たび型サポーター　底：革製","variant":""},{"name":"KB-2たび型サポーター　底：帆布製","variant":""},{"name":"ＳＦ-12～14　アキレス腱断裂防止サポーター","variant":""},{"name":"KB-A　アキレス腱ふくらはぎ保護サポーター","variant":""},{"name":"面調整ブトンＡ","variant":"厚口"},{"name":"面調整ブトンB","variant":"薄口"},{"name":"アゴ調整ブトン","variant":"厚口"},{"name":"拳王晒太綾伝統空手衣　セット　　NK","variant":""},{"name":"剣士の味方 KA-2 かかとサポーター 高弾性スポンジ15㎜","variant":""},{"name":"剣士の味方 KA-2V かかとサポーター 高弾性スポンジ15㎜ ベルト式","variant":""},{"name":"KA-3  かかとサポーター衝撃吸収スポンジ厚5mm","variant":""},{"name":"KA-3V  かかとサポーター衝撃吸収スポンジ厚5mm　ベルト式","variant":""},{"name":"KA-4  かかとサポーター低反発衝撃吸収スポンジ厚10mm","variant":""},{"name":"KW-1　手首サポーター","variant":""},{"name":"YAMAYA　甲手下ガード","variant":""},{"name":"KE-1　ひじサポーター","variant":""},{"name":"ハイテクかかと","variant":""},{"name":"フリセンＡ　一般用（約600-680ｇ）","variant":""},{"name":"フリセンＢ　女性・中学生等用（約500-560ｇ）","variant":""},{"name":"フリセンマグナム（約1100ｇ）","variant":""},{"name":"剣士の味方　アンクルガード　KB-3　皮","variant":""},{"name":"胴紐　梅","variant":""},{"name":"面紐　竹","variant":"7尺"},{"name":"胴紐　竹","variant":""},{"name":"面紐　紺並","variant":"7尺"},{"name":"胴紐　紺並","variant":""},{"name":"ECOボストンW","variant":""},{"name":"秀剣製　一体　子供用","variant":""},{"name":"8号帆布トンボ刺繍略式3本入","variant":""},{"name":"極上つばきくるみ","variant":""},{"name":"酒袋染略式審判旗袋　裏付","variant":""},{"name":"YAMAYA　アキレス腱","variant":""},{"name":"小手手の内　茶スエード調ミクロパンチ","variant":""},{"name":"垂修理紐","variant":""},{"name":"スーパーハンド","variant":""},{"name":"甲手へり　紺1.2ｍｍ/2ｃｍ/30ｍ","variant":""},{"name":"剣士の味方　アンクルガード　KB-4　帆布","variant":""},{"name":"小手手の内　茶クラレスエード調","variant":""},{"name":"TT-20　胴吊り革クロザン　上","variant":""},{"name":"ZD-2　胴べり　クラリーノクロザン","variant":""},{"name":"ZHI-3　とじ紐　クロザン革上","variant":""},{"name":"TT-17　胴横縫乳革クロザン　上","variant":""},{"name":"TT-18　胴横縫乳革クロザン　上 　　手縫　4本組","variant":""},{"name":"ZD-17　穴あき胴べり　クラリーノクロザン","variant":"Y大、F大、Y50M"},{"name":"ZD-18　穴あき胴べり　クラリーノクロザン","variant":"Y50L"},{"name":"ZD-19　穴あき胴べり　クラリーノクロザン","variant":"Y60L1/2"},{"name":"TT-6　縫乳革クロザン革上　　短2本組","variant":"面用"},{"name":"下緒人絹A　180ｃｍ","variant":""},{"name":"クラリーノ面乳革　短2本組　20ｃｍ","variant":""},{"name":"ZD-3　胴べり　クロザン上","variant":""},{"name":"特製二筋縫合せ鍔　曲がってないもの","variant":""},{"name":"ヤマト変り塗胴台","variant":""},{"name":"ヤマト変り染胴台","variant":""},{"name":"EMBO　胴台","variant":""},{"name":"ファイバー胴変り塗","variant":""},{"name":"竹磨くん","variant":""},{"name":"TT-1 平乳革","variant":"短2本組"},{"name":"TT-6　縫乳革クロザン革（上）","variant":"短2本組"},{"name":"竹刀ケズリＡ（栓抜き型）","variant":""},{"name":"竹刀ケズリＣ","variant":""},{"name":"竹刀ケズリ匠C","variant":""},{"name":"アクリルカラー鍔　M","variant":"W-KW48"},{"name":"JBKメッシュ袋","variant":"S"},{"name":"甲手手の内　茶スエード調","variant":"M"},{"name":"竹刀用　P鍔厚　茶","variant":"L"},{"name":"木刀用　革鍔木刀用　（上）大","variant":"T-WL"},{"name":"竹刀用　鍔止ゴム","variant":"茶　大"},{"name":"Pツバ木刀用","variant":"硬　大"},{"name":"Pツバ木刀用","variant":"硬　小"},{"name":"剣王　木刀　赤樫","variant":"白　大"},{"name":"木刀用鍔止ゴム","variant":"白　小"},{"name":"甲手下手袋A　5本指","variant":"紺　S"},{"name":"スベリ止め付小手下手袋","variant":"紺　M"},{"name":"甲手下手袋A　5本指","variant":"紺　L"},{"name":"甲手下手袋A　5本指","variant":"白　S"},{"name":"垂用名札","variant":"晒L"},{"name":"白樫4.2尺棒　直径8分","variant":"W-KW48"},{"name":"剣道用審判旗（紅白）","variant":""},{"name":"剣道用標識紐（紅白）","variant":""},{"name":"ECO木刀入付チャック3本入（横ならべ）","variant":""},{"name":"YAMAYAかかとサポーター","variant":""},{"name":"面紐　松","variant":""},{"name":"小手手の内　白人工皮革","variant":""},{"name":"面手拭　三本菖蒲に勝ち虫","variant":""},{"name":"樫棒袋　帆布トンボ6尺","variant":""},{"name":"剣士の味方　アキレス腱ふくらはぎKB-A","variant":""},{"name":"高級ポリエステル袴（中ヒダ縫製）","variant":""},{"name":"逮捕術シューズ　紐仕様","variant":""},{"name":"印伝風面乳革（手縫）25ｃｍ","variant":""},{"name":"BUDO WING　PROリュック　大","variant":"PR001B"},{"name":"PROリュック　大一層式","variant":"PR010B"},{"name":"帆布なぎなた袋 1本入れ","variant":""},{"name":"逮捕術シューズ　Wファスナー式","variant":""},{"name":"ラインテープ　ビニール白（3巻1組）","variant":"G-LVW"},{"name":"ブラック×ブラック","variant":""},{"name":"革鍔木刀用","variant":"上　大"},{"name":"50本型M","variant":""},{"name":"後頭部保護パッドCキャップ","variant":"JT-28"},{"name":"帆布/皮　M","variant":""},{"name":"帆布/皮　L","variant":""},{"name":"堅打紐　梅","variant":"胴　ロング"},{"name":"各１箱づつ","variant":""},{"name":"拳王9A晒フルコン空手衣　セット","variant":""},{"name":"ソフト短刀","variant":"JT-52"},{"name":"上製白菱織刺","variant":""},{"name":"武道着用ハンガー","variant":""},{"name":"FB-2101　和調金小桜柄略式3本入　裏付","variant":""},{"name":"帆布小桜柄略式2本入　裏付","variant":""},{"name":"白樫5尺棒　直径1寸","variant":"W-KW51"},{"name":"YAMAYA ふくらはぎ保護","variant":""},{"name":"甲手紐　　人絹　江戸打ち　日本製","variant":"濃紺20ｃｍ"},{"name":"ZHI-2　牛革型押","variant":""},{"name":"面紐　堅打　松","variant":"7尺"},{"name":"金龍ジャージ-","variant":""},{"name":"冷却ジェル","variant":""},{"name":"ケンプロ　竹刀袋　ベルトなし","variant":""},{"name":"3WAYナイロンリュックボストン大人用","variant":""},{"name":"面紐　松　7尺","variant":""},{"name":"赤樫なぎなた試合用　完成品7尺","variant":""},{"name":"ネックパーフェクトガード","variant":""},{"name":"なぎなた　試合用柄部","variant":"N-ＳＩＥ"},{"name":"なぎなた基本用　革鍔付　7尺　赤樫","variant":"N-KI"},{"name":"鮫革面乳革　20ｃｍ2本組","variant":"黒"},{"name":"サメ皮鍔","variant":"茶漆"},{"name":"柔王晒一重H","variant":""},{"name":"YAMAYAかかとサポーター　HYS-1","variant":""},{"name":"フラボノイド香","variant":""},{"name":"剣士キーホルダー","variant":""},{"name":"短刀袋　西陣袋６寸","variant":""},{"name":"垂修理紐　8000番","variant":""},{"name":"鍔友　M～L","variant":""},{"name":"短刀袋　二重人絹袋6寸","variant":""},{"name":"ケンプロ　竹刀袋　木刀ベルトあり","variant":""},{"name":"YAMAYA　足先","variant":""},{"name":"KA-3かかとサポーター衝撃吸収スポンジ厚5mm","variant":""},{"name":"KW-2　甲手下サポータ（右）","variant":""},{"name":"KE-1　ひじサポーター","variant":""},{"name":"TT-9　縫乳革極上クロザン革　手縫長1本","variant":""},{"name":"8号帆布トート型道具袋","variant":""},{"name":"フリセンＢ　女性・中学生等用（約500-560ｇ）","variant":""},{"name":"マーシャルワールドKプロテクターヘッドガード","variant":""},{"name":"クラリーノ面乳革　短2本組20ｃｍ","variant":""},{"name":"エラスチックテープ","variant":"2.5ｃｍ幅"},{"name":"9A晒","variant":"7尺"},{"name":"胴紐　竹","variant":""},{"name":"面紐　紺並","variant":"7尺"},{"name":"胴紐　紺並","variant":""},{"name":"柔王晒一重H","variant":""},{"name":"吟中結い　極上　幅8ｍ/ｍ","variant":"T－84"},{"name":"竹刀ケズリ匠Ａ","variant":""},{"name":"アクリルカラー鍔　M","variant":""},{"name":"竹刀用　P鍔厚　茶","variant":"S"},{"name":"竹刀用　P鍔厚　茶","variant":"M"},{"name":"竹刀用　P鍔厚　茶","variant":"L"},{"name":"竹刀用　鍔止ゴム","variant":"茶　小"},{"name":"高級磨革鍔","variant":"茶　大"},{"name":"Pツバ木刀用","variant":"硬　大"},{"name":"Pツバ木刀用","variant":"硬　小"},{"name":"木刀用鍔止ゴム","variant":"白　大"},{"name":"木刀用鍔止ゴム","variant":"白　小"},{"name":"甲手下手袋A　5本指","variant":"紺　S"},{"name":"甲手下手袋A　5本指","variant":"紺　M"},{"name":"甲手下手袋A　5本指","variant":"紺　L"},{"name":"甲手下手袋A　5本指","variant":"白"},{"name":"剣道用審判旗（紅白）","variant":""},{"name":"剣道用標識紐（紅白）","variant":""}];
+const USUAL_HIROYA_ITEMS = [{"name":"軽快バッグ　サイドポケット付","variant":"黒"},{"name":"軽快バッグ","variant":"黒"},{"name":"3WAY軽快バッグ","variant":"黒"},{"name":"ナイロン略式竹刀袋木刀入付チャック2本入Ｆ","variant":""},{"name":"ナイロン略式竹刀袋木刀入付チャック2本入E","variant":""},{"name":"ナイロン略式ワンタッチ2本入L","variant":""},{"name":"ナイロンリュックボストン　少年用","variant":""},{"name":"FA-R3S　3WAYナイロンリュックボストン　少年用","variant":""},{"name":"剣士の味方　KB-4　帆布　アンクルガード","variant":""},{"name":"SNチャック3本入れ（横ならべ）","variant":""},{"name":"逮捕術道衣　上衣・ズボン","variant":""},{"name":"拳王晒T/C空手衣","variant":""},{"name":"TONBOライトキャリー","variant":""},{"name":"TONBOライトボストン","variant":""},{"name":"TONBOライトシナイ","variant":""},{"name":"KB-1たび型サポーター　底：革製","variant":""},{"name":"KB-2たび型サポーター　底：帆布製","variant":""},{"name":"ＳＦ-12～14　アキレス腱断裂防止サポーター","variant":""},{"name":"KB-A　アキレス腱ふくらはぎ保護サポーター","variant":""},{"name":"面調整ブトンＡ","variant":"厚口"},{"name":"面調整ブトンB","variant":"薄口"},{"name":"アゴ調整ブトン","variant":"厚口"},{"name":"拳王晒太綾伝統空手衣　セット　　NK","variant":""},{"name":"剣士の味方 KA-2 かかとサポーター 高弾性スポンジ15㎜","variant":""},{"name":"剣士の味方 KA-2V かかとサポーター 高弾性スポンジ15㎜ ベルト式","variant":""},{"name":"KA-3  かかとサポーター衝撃吸収スポンジ厚5mm","variant":""},{"name":"KA-3V  かかとサポーター衝撃吸収スポンジ厚5mm　ベルト式","variant":""},{"name":"KA-4  かかとサポーター低反発衝撃吸収スポンジ厚10mm","variant":""},{"name":"KW-1　手首サポーター","variant":""},{"name":"YAMAYA　甲手下ガード","variant":""},{"name":"KE-1　ひじサポーター","variant":""},{"name":"ハイテクかかと","variant":""},{"name":"フリセンＡ　一般用（約600-680ｇ）","variant":""},{"name":"フリセンＢ　女性・中学生等用（約500-560ｇ）","variant":""},{"name":"フリセンマグナム（約1100ｇ）","variant":""},{"name":"剣士の味方　アンクルガード　KB-3　皮","variant":""},{"name":"胴紐　梅","variant":""},{"name":"面紐　竹","variant":"7尺"},{"name":"胴紐　竹","variant":""},{"name":"面紐　紺並","variant":"7尺"},{"name":"胴紐　紺並","variant":""},{"name":"ECOボストンW","variant":""},{"name":"秀剣製　一体　子供用","variant":""},{"name":"8号帆布トンボ刺繍略式3本入","variant":""},{"name":"極上つばきくるみ","variant":""},{"name":"酒袋染略式審判旗袋　裏付","variant":""},{"name":"YAMAYA　アキレス腱","variant":""},{"name":"小手手の内　茶スエード調ミクロパンチ","variant":""},{"name":"垂修理紐","variant":""},{"name":"スーパーハンド","variant":""},{"name":"甲手へり　紺1.2ｍｍ/2ｃｍ/30ｍ","variant":""},{"name":"剣士の味方　アンクルガード　KB-4　帆布","variant":""},{"name":"小手手の内　茶クラレスエード調","variant":""},{"name":"TT-20　胴吊り革クロザン　上","variant":""},{"name":"ZD-2　胴べり　クラリーノクロザン","variant":""},{"name":"ZHI-3　とじ紐　クロザン革上","variant":""},{"name":"TT-17　胴横縫乳革クロザン　上","variant":""},{"name":"TT-18　胴横縫乳革クロザン　上 　　手縫　4本組","variant":""},{"name":"ZD-17　穴あき胴べり　クラリーノクロザン","variant":"Y大、F大、Y50M"},{"name":"ZD-18　穴あき胴べり　クラリーノクロザン","variant":"Y50L"},{"name":"ZD-19　穴あき胴べり　クラリーノクロザン","variant":"Y60L1/2"},{"name":"TT-6　縫乳革クロザン革上　　短2本組","variant":"面用"},{"name":"下緒人絹A　180ｃｍ","variant":""},{"name":"クラリーノ面乳革　短2本組　20ｃｍ","variant":""},{"name":"ZD-3　胴べり　クロザン上","variant":""},{"name":"特製二筋縫合せ鍔　曲がってないもの","variant":""},{"name":"ヤマト変り塗胴台","variant":""},{"name":"ヤマト変り染胴台","variant":""},{"name":"EMBO　胴台","variant":""},{"name":"ファイバー胴変り塗","variant":""},{"name":"竹磨くん","variant":""},{"name":"TT-1 平乳革","variant":"短2本組"},{"name":"TT-6　縫乳革クロザン革（上）","variant":"短2本組"},{"name":"竹刀ケズリＡ（栓抜き型）","variant":""},{"name":"竹刀ケズリＣ","variant":""},{"name":"竹刀ケズリ匠C","variant":""},{"name":"JBKメッシュ袋","variant":"S"},{"name":"甲手手の内　茶スエード調","variant":"M"},{"name":"竹刀用　P鍔厚　茶","variant":"L"},{"name":"木刀用　革鍔木刀用　（上）大","variant":"T-WL"},{"name":"竹刀用　鍔止ゴム","variant":"茶　大"},{"name":"Pツバ木刀用","variant":"硬　大"},{"name":"Pツバ木刀用","variant":"硬　小"},{"name":"剣王　木刀　赤樫","variant":"白　大"},{"name":"木刀用鍔止ゴム","variant":"白　小"},{"name":"甲手下手袋A　5本指","variant":"紺　S"},{"name":"スベリ止め付小手下手袋","variant":"紺　M"},{"name":"甲手下手袋A　5本指","variant":"紺　L"},{"name":"甲手下手袋A　5本指","variant":"白　S"},{"name":"垂用名札","variant":"晒L"},{"name":"白樫4.2尺棒　直径8分","variant":"W-KW48"},{"name":"剣道用審判旗（紅白）","variant":""},{"name":"剣道用標識紐（紅白）","variant":""},{"name":"ECO木刀入付チャック3本入（横ならべ）","variant":""},{"name":"YAMAYAかかとサポーター","variant":""},{"name":"面紐　松","variant":""},{"name":"小手手の内　白人工皮革","variant":""},{"name":"面手拭　三本菖蒲に勝ち虫","variant":""},{"name":"樫棒袋　帆布トンボ6尺","variant":""},{"name":"剣士の味方　アキレス腱ふくらはぎKB-A","variant":""},{"name":"高級ポリエステル袴（中ヒダ縫製）","variant":""},{"name":"逮捕術シューズ　紐仕様","variant":""},{"name":"印伝風面乳革（手縫）25ｃｍ","variant":""},{"name":"BUDO WING　PROリュック　大","variant":"PR001B"},{"name":"PROリュック　大一層式","variant":"PR010B"},{"name":"帆布なぎなた袋 1本入れ","variant":""},{"name":"逮捕術シューズ　Wファスナー式","variant":""},{"name":"ラインテープ　ビニール白（3巻1組）","variant":"G-LVW"},{"name":"ブラック×ブラック","variant":""},{"name":"革鍔木刀用","variant":"上　大"},{"name":"50本型M","variant":""},{"name":"後頭部保護パッドCキャップ","variant":"JT-28"},{"name":"帆布/皮　M","variant":""},{"name":"帆布/皮　L","variant":""},{"name":"堅打紐　梅","variant":"胴　ロング"},{"name":"各１箱づつ","variant":""},{"name":"拳王9A晒フルコン空手衣　セット","variant":""},{"name":"ソフト短刀","variant":"JT-52"},{"name":"上製白菱織刺","variant":""},{"name":"武道着用ハンガー","variant":""},{"name":"FB-2101　和調金小桜柄略式3本入　裏付","variant":""},{"name":"帆布小桜柄略式2本入　裏付","variant":""},{"name":"白樫5尺棒　直径1寸","variant":"W-KW51"},{"name":"YAMAYA ふくらはぎ保護","variant":""},{"name":"甲手紐　　人絹　江戸打ち　日本製","variant":"濃紺20ｃｍ"},{"name":"ZHI-2　牛革型押","variant":""},{"name":"面紐　堅打　松","variant":"7尺"},{"name":"金龍ジャージ-","variant":""},{"name":"冷却ジェル","variant":""},{"name":"ケンプロ　竹刀袋　ベルトなし","variant":""},{"name":"3WAYナイロンリュックボストン大人用","variant":""},{"name":"面紐　松　7尺","variant":""},{"name":"赤樫なぎなた試合用　完成品7尺","variant":""},{"name":"ネックパーフェクトガード","variant":""},{"name":"なぎなた　試合用柄部","variant":"N-ＳＩＥ"},{"name":"なぎなた基本用　革鍔付　7尺　赤樫","variant":"N-KI"},{"name":"鮫革面乳革　20ｃｍ2本組","variant":"黒"},{"name":"サメ皮鍔","variant":"茶漆"},{"name":"柔王晒一重H","variant":""},{"name":"YAMAYAかかとサポーター　HYS-1","variant":""},{"name":"フラボノイド香","variant":""},{"name":"剣士キーホルダー","variant":""},{"name":"短刀袋　西陣袋６寸","variant":""},{"name":"垂修理紐　8000番","variant":""},{"name":"鍔友　M～L","variant":""},{"name":"短刀袋　二重人絹袋6寸","variant":""},{"name":"ケンプロ　竹刀袋　木刀ベルトあり","variant":""},{"name":"YAMAYA　足先","variant":""},{"name":"KA-3かかとサポーター衝撃吸収スポンジ厚5mm","variant":""},{"name":"KW-2　甲手下サポータ（右）","variant":""},{"name":"KE-1　ひじサポーター","variant":""},{"name":"TT-9　縫乳革極上クロザン革　手縫長1本","variant":""},{"name":"8号帆布トート型道具袋","variant":""},{"name":"フリセンＢ　女性・中学生等用（約500-560ｇ）","variant":""},{"name":"マーシャルワールドKプロテクターヘッドガード","variant":""},{"name":"クラリーノ面乳革　短2本組20ｃｍ","variant":""},{"name":"エラスチックテープ","variant":"2.5ｃｍ幅"},{"name":"9A晒","variant":"7尺"},{"name":"胴紐　竹","variant":""},{"name":"面紐　紺並","variant":"7尺"},{"name":"胴紐　紺並","variant":""},{"name":"柔王晒一重H","variant":""},{"name":"吟中結い　極上　幅8ｍ/ｍ","variant":"T－84"},{"name":"竹刀ケズリ匠Ａ","variant":""},{"name":"竹刀用　P鍔厚　茶","variant":"S"},{"name":"竹刀用　P鍔厚　茶","variant":"M"},{"name":"竹刀用　P鍔厚　茶","variant":"L"},{"name":"竹刀用　鍔止ゴム","variant":"茶　小"},{"name":"高級磨革鍔","variant":"茶　大"},{"name":"Pツバ木刀用","variant":"硬　大"},{"name":"Pツバ木刀用","variant":"硬　小"},{"name":"木刀用鍔止ゴム","variant":"白　大"},{"name":"木刀用鍔止ゴム","variant":"白　小"},{"name":"甲手下手袋A　5本指","variant":"紺　S"},{"name":"甲手下手袋A　5本指","variant":"紺　M"},{"name":"甲手下手袋A　5本指","variant":"紺　L"},{"name":"甲手下手袋A　5本指","variant":"白"},{"name":"剣道用審判旗（紅白）","variant":""},{"name":"剣道用標識紐（紅白）","variant":""}];
 // KA-品番の商品名には「剣士の味方」を先頭に付ける（既に含む場合は重複させない）。
 for(const item of USUAL_HIROYA_ITEMS){
  if(/KA-/i.test(String(item.name||'')) && !String(item.name||'').includes('剣士の味方')){
