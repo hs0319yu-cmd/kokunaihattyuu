@@ -457,6 +457,10 @@ function addItem(name='',qty=''){
  }
  function selectRecord(item){
   if(!item)return;
+  // 検索／いつもの発注リストで使った品番限定を、次の商品選択へ持ち越さない。
+  // 選択対象(item)は呼び出し元で確定済みなので、ここからは同じ商品ファミリーの
+  // 全バリエーションを再取得し、Mなど他サイズが候補から消えないようにする。
+  variantCodeFilter='';
   const sp=splitName(item.name);maker.value=item.maker;fillProducts(sp.base);
   const target=dims(item);const rows=filteredRows();const primaries=[...new Set(rows.map(x=>String(dims(x).primary||'').trim()).filter(Boolean))];
   // selectRecord経由でも選択肢の実データ配列を必ず同期する。
