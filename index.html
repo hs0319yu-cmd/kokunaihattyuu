@@ -148,7 +148,36 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
-.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}</style>
+.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}
+/* スマートフォン専用：注文履歴をカード表示（PCの表形式は変更しない） */
+@media(max-width:700px){
+ #orderHistorySection{padding:12px 10px}
+ #orderHistorySection>.grid{gap:8px}
+ #historyList{display:flex;flex-direction:column;gap:12px}
+ #historyList>.history-order{margin:0;padding:12px;border:1px solid #d4deea;border-radius:13px;background:#fff;box-shadow:0 2px 7px rgba(25,45,75,.06)}
+ #historyList .history-order-head{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding-bottom:10px;border-bottom:1px solid #e5eaf1;font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+ #historyList .history-order-head>div:first-child{font-size:12px;color:#475467}
+ #historyList .history-order-head b{display:block;color:#173d70;font-size:15px;line-height:1.4;margin-bottom:3px}
+ #historyList .history-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #historyList .history-actions button{min-height:42px;font-size:13px;padding:8px}
+ #historyList .history-table{display:block;width:100%;margin-top:9px;border:0;font-size:13px}
+ #historyList .history-table thead{display:none}
+ #historyList .history-table tbody{display:flex;flex-direction:column;gap:8px}
+ #historyList .history-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,.8fr);gap:8px 10px;padding:10px;border:1px solid #e0e7f0;border-radius:10px;background:#f8fafc}
+ #historyList .history-table tbody td{display:block;min-width:0;border:0;padding:0;text-align:left;overflow-wrap:anywhere}
+ #historyList .history-table tbody td:first-child{grid-column:1/-1}
+ #historyList .history-table tbody td:nth-child(2){grid-column:1;grid-row:2}
+ #historyList .history-table tbody td:nth-child(3){grid-column:2;grid-row:2}
+ #historyList .history-table tbody td:first-child:before{content:'商品名';display:block;margin-bottom:4px;color:#667085;font-size:11px;font-weight:700}
+ #historyList .history-table tbody td:nth-child(2):before{content:'数量';display:block;margin-bottom:4px;color:#667085;font-size:11px;font-weight:700}
+ #historyList .history-table tbody td:nth-child(3):before{content:'入荷状況';display:block;margin-bottom:4px;color:#667085;font-size:11px;font-weight:700}
+ #historyList .history-item-name{align-items:flex-start;justify-content:space-between;gap:6px}
+ #historyList .history-item-name>span:first-child{font-weight:700;line-height:1.5}
+ #historyList .item-status{flex:0 0 auto}
+ #historyList .history-qty-edit{display:block;margin:5px 0 0!important;min-height:34px}
+ #historyList .status-select{display:block;width:100%;max-width:none;min-height:40px;font-size:14px;padding:6px 8px}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -409,10 +438,14 @@ function addItem(name='',qty=''){
  function getProductRows(){return allMakerRows().filter(x=>familyBase(x)===product.value);}
  function dims(x){
   const sp=splitName(x.name);const kind=String(x.kind||'').trim(),size=String(x.size||'').trim();
+  // サイズだけで展開されている商品は、サイズを直接「バリエーション」にする。
+  // 「標準」だけの中間選択欄を出さず、商品名 → M/L/LL の2段階に統一。
+  const familyRows=PRODUCT_DB.filter(p=>p.maker===x.maker&&familyBase(p)===familyBase(x));
+  const hasDesignAxis=familyRows.some(p=>splitName(p.name).isGrouped||String(p.kind||'').trim()!=='');
+  const sizeOnly=!hasDesignAxis&&familyRows.some(p=>String(p.size||'').trim()!=='');
+  if(sizeOnly)return {primary:size||'標準',secondary:'',tertiary:'',sp};
   const primary=sp.isGrouped?sp.primary:(kind||'標準');
-  // Grouped product names (e.g. color/age suffixes) may have no kind value.
-  // In that case promote size into the next selectable level instead of
-  // leaving it stranded in the hidden third selector.
+  // 商品名に色・対象年齢が含まれる場合、kindを次の選択欄、sizeを最後の選択欄にする。
   const secondary=sp.isGrouped?(kind||size):size;
   const tertiary=sp.isGrouped&&kind?size:'';
   return {primary,secondary,tertiary,sp};
@@ -858,7 +891,19 @@ function getUsualDbMatches(item,allowFuzzy=false){
  const target=norm(item.name+' '+(item.variant||''));
  if(!target)return [];
  // いつものリスト名に品番があれば、商品名の類似度より品番完全一致を優先する。
- const codes=(String(item.name||'')+' '+String(item.variant||'')).match(/[A-Za-z]{1,6}[-ー－]?[0-9]{1,5}[A-Za-z0-9-]*/g)||[];
+ const sourceText=String(item.name||'')+' '+String(item.variant||'');
+ const ranges=[...sourceText.matchAll(/([A-Za-z]{1,6})[-ー－]?(\d{1,5})\s*[〜～~－-]\s*(\d{1,5})/g)];
+ for(const match of ranges){
+  const prefix=match[1],start=Number(match[2]),end=Number(match[3]);
+  if(Number.isFinite(start)&&Number.isFinite(end)&&end>=start&&end-start<=30){
+   const ranged=PRODUCT_DB.filter(p=>{
+    const code=String(p.code||'').match(/^([A-Za-z]{1,6})[-ー－]?(\d{1,5})$/);
+    return code&&norm(code[1])===norm(prefix)&&Number(code[2])>=start&&Number(code[2])<=end;
+   });
+   if(ranged.length)return ranged;
+  }
+ }
+ const codes=sourceText.match(/[A-Za-z]{1,6}[-ー－]?[0-9]{1,5}[A-Za-z0-9-]*/g)||[];
  for(const rawCode of codes){
   const code=norm(rawCode);
   const exactCode=PRODUCT_DB.filter(p=>norm(p.code)===code);
