@@ -148,7 +148,85 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
-.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}</style>
+.history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}
+/* 履歴画面：スマートフォン専用カード表示（表示のみ。履歴データ処理は変更しない） */
+@media (max-width:700px){
+  #orderHistorySection{padding:12px 10px;margin:10px}
+  #orderHistorySection h2{font-size:17px;margin:0 0 14px}
+  #orderHistorySection > .grid{display:grid;grid-template-columns:1fr;gap:9px}
+  #orderHistorySection #historyList{width:100%;min-width:0}
+  #historyList .history-order{
+    display:block;width:100%;min-width:0;
+    margin:12px 0;padding:12px;
+    background:#fff;border:1px solid #d5deea;border-radius:12px;
+    box-shadow:0 2px 7px rgba(25,45,75,.07);
+  }
+  #historyList .history-order-head{
+    display:flex;flex-direction:column;align-items:stretch;gap:10px;
+    padding:0 0 11px;margin:0 0 10px;
+    border-bottom:1px solid #e2e8f0;
+    font-size:13px;line-height:1.65;overflow-wrap:anywhere;
+  }
+  #historyList .history-order-head > div:first-child{min-width:0}
+  #historyList .history-order-head b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+  #historyList .history-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  #historyList .history-actions button{
+    min-height:42px;padding:9px 8px;font-size:13px;border-radius:8px;
+  }
+  #historyList table.history-table{
+    display:block;width:100%;margin:0;border:0;border-collapse:separate;
+    border-spacing:0;table-layout:fixed;font-size:14px;
+  }
+  #historyList .history-table thead{display:none}
+  #historyList .history-table tbody{
+    display:flex;flex-direction:column;gap:9px;width:100%;
+  }
+  #historyList .history-table tbody tr{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px;width:100%;padding:11px;
+    background:#f7f9fc;border:1px solid #dce4ee;border-radius:10px;
+  }
+  #historyList .history-table tbody td{
+    display:block;min-width:0;width:auto!important;
+    padding:0;border:0;background:transparent;vertical-align:top;
+    overflow-wrap:anywhere;
+  }
+  #historyList .history-table tbody td:first-child{grid-column:1 / -1}
+  #historyList .history-item-name{
+    display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+    min-width:0;font-size:15px;font-weight:700;line-height:1.55;
+  }
+  #historyList .history-item-name > span:first-child{
+    min-width:0;overflow-wrap:anywhere;word-break:break-word;
+  }
+  #historyList .item-status{
+    display:inline-flex;align-items:center;flex:0 0 auto;
+    padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;
+  }
+  #historyList .history-table tbody td:nth-child(2),
+  #historyList .history-table tbody td:nth-child(3){
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    min-width:0;font-size:14px;
+  }
+  #historyList .history-table tbody td:nth-child(2)::before{
+    content:"数量";display:block;color:#667085;font-size:11px;font-weight:700;
+  }
+  #historyList .history-table tbody td:nth-child(3)::before{
+    content:"入荷状況";display:block;color:#667085;font-size:11px;font-weight:700;
+  }
+  #historyList .history-qty-edit{
+    margin:0!important;padding:7px 9px!important;min-height:36px;
+    font-size:12px!important;white-space:nowrap;
+  }
+  #historyList .status-select{
+    display:block;width:100%;max-width:100%;min-width:0;
+    min-height:42px;padding:8px 9px;font-size:14px;
+    border:1px solid #cbd5e1;border-radius:8px;background:#fff;
+  }
+  #historyList .small{padding:12px 4px;line-height:1.6}
+}
+
+</style>
 </head>
 <body>
 <div class="app">
