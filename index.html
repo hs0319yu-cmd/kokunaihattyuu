@@ -112,7 +112,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 .printarea{display:none}
 .history-order{border:1px solid #d8dee8;border-radius:9px;padding:12px;margin:12px 0}
-.person-tag-history{display:inline-block;padding:3px 8px;border-radius:999px;background:#e8f1ff;color:#174ea6;font-size:12px;white-space:nowrap}.history-item-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.person-tag-history{display:inline-block;padding:3px 9px;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}.history-item-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .item-status{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
 .item-status.pending{color:#b42318;background:#fee4e2}
 .item-status.received{color:#067647;background:#d1fadf}
@@ -127,8 +127,11 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
  .history-desktop-table{display:none!important}
  .history-mobile-items{display:flex;flex-direction:column;gap:9px;margin-top:12px}
  .history-mobile-item{background:#f8fafc;border:1px solid #dbe3ed;border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
- .history-mobile-product{font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;color:#172b4d}
- .history-mobile-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#667085}
+ .history-mobile-product-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+ .history-mobile-product{font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;color:#172b4d;flex:1;min-width:0}
+ .history-mobile-product-row .item-status{flex-shrink:0;margin-top:2px;font-size:11px}
+ .history-mobile-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#667085;min-height:26px}
+ .history-mobile-meta .person-tag-history{display:inline-flex;align-items:center;min-height:24px;font-size:12px}
  .history-mobile-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
  .history-mobile-controls>div,.history-mobile-controls>label{display:flex;flex-direction:column;gap:5px;min-width:0}
  .history-mobile-label{font-size:11px;color:#667085;font-weight:700}
@@ -596,7 +599,7 @@ function renderHistory(){
  }
  const maker=supplierFilter?.value||'all';
  const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.flatMap(i=>[i.name,i.tag||''])].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${o.items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product">${esc(it.name)}</div><div class="history-mobile-meta"><span>誰の分</span>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+ $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${o.items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product">${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
 }
 async function editHistoryQuantity(oid,iid){
   const order=orders.find(o=>String(o.id)===String(oid));
@@ -957,8 +960,32 @@ function currentUsualItems(){return Array.isArray(usualItems)?usualItems:USUAL_H
 function toggleUsualManage(force){usualManageMode=typeof force==='boolean'?force:!usualManageMode;$('usualManagePanel').hidden=!usualManageMode;$('usualManageToggle').textContent=usualManageMode?'✓ 編集中':'⚙ 編集';if(usualManageMode)resetUsualEditor();renderUsualList();}
 function resetUsualEditor(){usualEditingIndex=-1;$('usualEditName').value='';$('usualEditVariant').value='';$('usualEditStatus').textContent='新しい商品を追加できます。';}
 function editUsualItem(index){const x=currentUsualItems()[index];if(!x)return;usualEditingIndex=index;$('usualEditName').value=x.name||'';$('usualEditVariant').value=x.variant||'';$('usualEditStatus').textContent='選択中の商品を変更します。';$('usualEditName').focus({preventScroll:true});}
-async function saveUsualItem(){const name=$('usualEditName').value.trim(),variant=$('usualEditVariant').value.trim();if(!name){alert('商品名を入力してください。');return;}const list=currentUsualItems().map(x=>({name:String(x.name||''),variant:String(x.variant||'')}));const item={name,variant};if(usualEditingIndex>=0&&list[usualEditingIndex])list[usualEditingIndex]=item;else list.push(item);await persistUsualItems(list,usualEditingIndex>=0?'商品を変更しました。':'商品を追加しました。');resetUsualEditor();}
-async function deleteUsualItem(index){const x=currentUsualItems()[index];if(!x)return;if(!confirm('「'+x.name+(x.variant?' / '+x.variant:'')+'」をいつものリストから削除しますか？'))return;const list=currentUsualItems().filter((_,i)=>i!==index);await persistUsualItems(list,'商品を削除しました。');resetUsualEditor();}
+async function saveUsualItem(){
+ const name=$('usualEditName').value.trim(),variant=$('usualEditVariant').value.trim();
+ if(!name){alert('商品名を入力してください。');return;}
+ const item={name,variant}, mode=usualEditingIndex>=0?'update':'add', index=usualEditingIndex;
+ const before=currentUsualItems().map(x=>({...x}));
+ try{
+  setSharedStatus('変更した商品だけ共有保存しています…');
+  const data=await apiCall('mutateUsualItem',{mode,index,item});
+  usualItems=Array.isArray(data.usualItems)?data.usualItems: (mode==='add'?[...before,item]:before.map((x,i)=>i===index?item:x));
+  saveSharedCache();renderUsualList();
+  $('usualEditStatus').textContent=(mode==='update'?'商品を変更しました。':'商品を追加しました。')+' 全端末に共有しました。';
+  setSharedStatus('いつもの発注リストを更新しました');resetUsualEditor();
+ }catch(e){alert('いつものリストを保存できませんでした。\n'+e.message);setSharedStatus('いつもの発注リストの共有保存に失敗しました');}
+}
+async function deleteUsualItem(index){
+ const x=currentUsualItems()[index];if(!x)return;
+ if(!confirm('「'+x.name+(x.variant?' / '+x.variant:'')+'」をいつものリストから削除しますか？'))return;
+ try{
+  setSharedStatus('削除した商品だけ共有更新しています…');
+  const data=await apiCall('mutateUsualItem',{mode:'delete',index});
+  usualItems=Array.isArray(data.usualItems)?data.usualItems:currentUsualItems().filter((_,i)=>i!==index);
+  saveSharedCache();renderUsualList();resetUsualEditor();
+  $('usualEditStatus').textContent='商品を削除しました。全端末に共有しました。';
+  setSharedStatus('いつもの発注リストを更新しました');
+ }catch(e){alert('いつものリストを削除できませんでした。\n'+e.message);setSharedStatus('いつもの発注リストの共有保存に失敗しました');}
+}
 async function saveUsualItemsInChunks(items){
  const batchId='usual_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
  const chunkSize=12, chunks=[];
