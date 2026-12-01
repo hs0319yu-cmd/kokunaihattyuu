@@ -225,7 +225,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <div class="mobile-actionbar" aria-label="スマートフォン用操作">
  <button class="print-action" type="button" onclick="printOrderAndAskHistory()">PDFを印刷</button>
 </div>
-<section class="card history-card" id="orderHistorySection"><h2>③ 注文履歴・入荷管理</h2><div class="grid"><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
+<section class="card history-card" id="orderHistorySection"><h2>③ 注文履歴・入荷管理</h2><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
 </div>
 
 
@@ -588,18 +588,61 @@ function openOrderHistory(){
  renderHistory();
  section.scrollIntoView({behavior:'auto',block:'start'});
 }
+function historyMonthKey(value){
+  const normalized=normalizeHistoryOrderDate(value);
+  const m=normalized.match(/^(\d{4})-(\d{2})/);
+  return m?m[1]+'-'+m[2]:'';
+}
+function currentHistoryMonth(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
 function renderHistory(){
- const q=($('historySearch')?.value||'').trim().toLowerCase(),f=$('historyFilter')?.value||'all';
- const supplierFilter=$('historySupplierFilter');
- const selectedSupplier=supplierFilter?.value||'all';
- const historySuppliers=[...new Set(orders.map(o=>String(o.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
- if(supplierFilter){
-   supplierFilter.innerHTML='<option value="all">すべてのメーカー</option>'+historySuppliers.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
-   supplierFilter.value=historySuppliers.includes(selectedSupplier)?selectedSupplier:'all';
- }
- const maker=supplierFilter?.value||'all';
- const list=orders.filter(o=>{const hay=[o.id,o.date,o.operator,o.supplier,...o.items.flatMap(i=>[i.name,i.tag||''])].join(' ').toLowerCase(),done=o.items.length>0&&o.items.every(i=>i.received);return(!q||hay.includes(q))&&(maker==='all'||String(o.supplier||'').trim()===maker)&&(f==='all'||(f==='pending'&&!done)||(f==='received'&&done));});
- $('historyList').innerHTML=list.length?list.map(o=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${o.items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${it.tag?`<b class="person-tag-history">${esc(it.tag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${o.items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product">${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+  const q=($('historySearch')?.value||'').trim().toLowerCase(),f=$('historyFilter')?.value||'all';
+  const monthSelect=$('historyMonthFilter'), personSelect=$('historyPersonFilter'), supplierFilter=$('historySupplierFilter');
+  const currentMonth=currentHistoryMonth();
+  const selectedMonth=monthSelect?.value||currentMonth;
+  const selectedPerson=personSelect?.value||'all';
+  const selectedSupplier=supplierFilter?.value||'all';
+
+  const historyMonths=[...new Set([currentMonth,...orders.map(o=>historyMonthKey(o.date||o.createdAt)).filter(Boolean)])]
+    .sort((a,b)=>b.localeCompare(a));
+  if(monthSelect){
+    monthSelect.innerHTML='<option value="'+currentMonth+'">当月（'+currentMonth.replace('-','年')+'月）</option><option value="all">全期間</option>'+
+      historyMonths.filter(m=>m!==currentMonth).map(m=>'<option value="'+m+'">'+m.replace('-','年')+'月</option>').join('');
+    monthSelect.value=(selectedMonth==='all'||historyMonths.includes(selectedMonth))?selectedMonth:currentMonth;
+  }
+  const historySuppliers=[...new Set(orders.map(o=>String(o.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+  if(supplierFilter){
+    supplierFilter.innerHTML='<option value="all">すべてのメーカー</option>'+historySuppliers.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    supplierFilter.value=historySuppliers.includes(selectedSupplier)?selectedSupplier:'all';
+  }
+
+  // 登録済みタグに加え、過去履歴に残っているタグも選択肢に含める。
+  const historyTags=[...new Set([...personTags,...orders.flatMap(o=>(o.items||[]).map(it=>String(it.tag||it.personTag||'').trim()).filter(Boolean))])].sort((a,b)=>a.localeCompare(b,'ja'));
+  if(personSelect){
+    personSelect.innerHTML='<option value="all">すべて</option><option value="__none__">未指定</option>'+historyTags.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    personSelect.value=(selectedPerson==='all'||selectedPerson==='__none__'||historyTags.includes(selectedPerson))?selectedPerson:'all';
+  }
+  const month=monthSelect?.value||currentMonth, person=personSelect?.value||'all', maker=supplierFilter?.value||'all';
+
+  const list=orders.map(o=>{
+    const items=(o.items||[]).filter(it=>{
+      const tag=String(it.tag||it.personTag||'').trim();
+      return person==='all'||(person==='__none__'?!tag:tag===person);
+    });
+    return {order:o,items};
+  }).filter(({order:o,items})=>{
+    if(!items.length)return false;
+    const orderMonth=historyMonthKey(o.date||o.createdAt);
+    const hay=[o.id,o.date,o.operator,o.supplier,...items.flatMap(i=>[i.name,i.tag||i.personTag||''])].join(' ').toLowerCase();
+    const done=items.length>0&&items.every(i=>i.received);
+    return (month==='all'||orderMonth===month)&&(!q||hay.includes(q))&&
+      (maker==='all'||String(o.supplier||'').trim()===maker)&&
+      (f==='all'||(f==='pending'&&!done)||(f==='received'&&done));
+  });
+
+  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product">${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
 }
 async function editHistoryQuantity(oid,iid){
   const order=orders.find(o=>String(o.id)===String(oid));
