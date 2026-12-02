@@ -274,134 +274,90 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .duplicate-actions button{padding:10px 12px}
 
 
-/* 2026-12-02: スマホの商品行をコンパクトなリストカード表示にする（CSSのみ・既存処理は変更しない） */
-@media(max-width:700px){
-  #items{
-    display:block;
-    width:100%;
-    table-layout:fixed;
-    border:0;
-    margin-top:6px;
+/* スマホ履歴：PCと同じ一覧テーブルを表示（表示CSSのみ） */
+@media (max-width:700px){
+  #historyList .history-desktop-table{
+    display:table!important;
+    width:100%!important;
+    table-layout:fixed!important;
+    border-collapse:collapse!important;
+    margin-top:7px!important;
+    font-size:11px!important;
   }
-  #items thead{display:none!important}
-  #items tbody{
-    display:flex;
-    flex-direction:column;
-    gap:7px;
+  #historyList .history-mobile-items{display:none!important}
+  #historyList .history-desktop-table thead{display:table-header-group!important}
+  #historyList .history-desktop-table tbody{display:table-row-group!important}
+  #historyList .history-desktop-table tr{display:table-row!important}
+  #historyList .history-desktop-table th,
+  #historyList .history-desktop-table td{
+    display:table-cell!important;
+    box-sizing:border-box!important;
+    padding:5px 3px!important;
+    vertical-align:middle!important;
+    overflow-wrap:anywhere!important;
+    border:1px solid #d8dee8!important;
   }
-  #items tbody tr{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) 72px 38px;
-    grid-template-rows:auto auto;
-    gap:6px 7px;
-    padding:8px;
-    background:#fff;
-    border:1px solid #d7e0ec;
-    border-radius:9px;
-    box-shadow:0 1px 3px rgba(21,39,68,.05);
-    min-width:0;
+  #historyList .history-desktop-table th{
+    font-size:10px!important;
+    white-space:nowrap!important;
   }
-  #items tbody td{
-    display:block;
+  #historyList .history-desktop-table th:nth-child(1),
+  #historyList .history-desktop-table td:nth-child(1){width:39%!important}
+  #historyList .history-desktop-table th:nth-child(2),
+  #historyList .history-desktop-table td:nth-child(2){width:21%!important}
+  #historyList .history-desktop-table th:nth-child(3),
+  #historyList .history-desktop-table td:nth-child(3){width:17%!important}
+  #historyList .history-desktop-table th:nth-child(4),
+  #historyList .history-desktop-table td:nth-child(4){width:23%!important}
+  #historyList .history-desktop-table .history-item-name{
+    display:flex!important;
+    align-items:flex-start!important;
+    gap:3px!important;
+    flex-wrap:nowrap!important;
+    font-size:11px!important;
+    line-height:1.35!important;
+  }
+  #historyList .history-desktop-table .history-item-check{
+    width:14px!important;
+    height:14px!important;
+    flex:0 0 14px!important;
+    margin:1px 0 0!important;
+  }
+  #historyList .history-desktop-table .item-status{
+    display:inline-flex!important;
+    padding:2px 4px!important;
+    font-size:9px!important;
+    white-space:nowrap!important;
+  }
+  #historyList .history-desktop-table .history-tag-edit{
+    max-width:100%!important;
+    padding:3px 4px!important;
+    font-size:10px!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  #historyList .history-desktop-table .history-qty-edit{
+    display:block!important;
+    margin:3px 0 0!important;
+    padding:3px 4px!important;
+    min-height:26px!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+  #historyList .history-desktop-table .status-select{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
     min-width:0!important;
-    width:auto!important;
-    padding:0!important;
-    border:0!important;
+    min-height:30px!important;
+    padding:3px 1px!important;
+    font-size:10px!important;
   }
-  /* DB選択欄はカード上段にまとめる */
-  #items tbody td:first-child{
-    grid-column:1/-1;
-    grid-row:1;
-  }
-  #items .db-controls{
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:5px;
-    min-width:0;
-    width:100%;
-  }
-  #items .db-search{
-    grid-column:1/-1;
-    width:100%;
-    min-width:0!important;
-    min-height:36px;
-    height:36px;
-    margin:0;
-    padding:7px 9px;
-    font-size:14px;
-  }
-  #items .db-help{display:none!important}
-  #items .db-result{
-    grid-column:1/-1;
-    width:100%;
-    min-width:0;
-    min-height:36px;
-    margin:0;
-    font-size:13px;
-  }
-  #items .db-maker,
-  #items .db-product,
-  #items .db-variant,
-  #items .db-size{
-    width:100%;
-    min-width:0;
-    min-height:36px;
-    height:36px;
-    margin:0!important;
-    padding:5px 4px;
-    font-size:12px;
-  }
-  /* 商品名・担当タグ、数量、削除を同じ行に配置 */
-  #items tbody td:nth-child(2){
-    grid-column:1;
-    grid-row:2;
-  }
-  #items tbody td:nth-child(3){
-    grid-column:2;
-    grid-row:2;
-    align-self:start;
-  }
-  #items tbody td:nth-child(4){
-    grid-column:3;
-    grid-row:2;
-    align-self:start;
-    text-align:center;
-  }
-  #items .iname{
-    width:100%;
-    min-width:0!important;
-    min-height:36px;
-    height:36px;
-    padding:7px 8px;
-    font-size:14px;
-    line-height:1.35;
-  }
-  #items .person-tag{
-    width:100%;
-    min-width:0;
-    min-height:34px;
-    height:34px;
-    margin-top:5px;
-    padding:5px 7px;
-    font-size:12px;
-  }
-  #items .qty{
-    width:100%;
-    min-width:0;
-    min-height:36px;
-    height:36px;
-    padding:5px 3px;
-    font-size:14px;
-  }
-  #items tbody td:nth-child(4) button{
-    width:36px;
-    min-width:36px;
-    min-height:36px;
-    height:36px;
-    padding:0;
-    font-size:18px;
-    line-height:1;
-  }
+  #historyList .history-order{padding:7px!important;margin:8px 0!important}
+  #historyList .history-order-head{gap:6px!important}
+  #historyList .history-order-head>div:first-child{font-size:11px!important;line-height:1.45!important}
+  #historyList .history-actions{width:100%!important;gap:5px!important}
+  #historyList .history-actions button{flex:1!important;min-height:32px!important;padding:5px 4px!important;font-size:11px!important}
 }
 
 </style>
