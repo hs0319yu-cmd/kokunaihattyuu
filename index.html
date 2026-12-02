@@ -721,11 +721,7 @@ function duplicatePendingItems(rows){
    (order.items||[]).forEach(item=>{
     if(item.received===true)return;
     const sameProduct=duplicateProductsMatch(row.name,item.name);
-    // 品番だけが異なる同一商品名は、メーカー欄の表記揺れがあっても重複候補にする。
-    // 90%以上の近似一致は、メーカーが両方入力されている場合に一致するものだけを候補にする。
-    const exactProductName=duplicateProductIdentity(row.name)===duplicateProductIdentity(item.name);
-    const sameMaker=!maker || !norm(item.maker) || norm(item.maker)===maker;
-    if(sameProduct && (exactProductName || sameMaker)){
+    if(sameProduct && (!maker || !norm(item.maker) || norm(item.maker)===maker)){
      matches.push({order,item,current:row,idx});
     }
    });
