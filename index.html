@@ -320,6 +320,9 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 const $=id=>document.getElementById(id);
 let suppliers=[];
 let orders=[];
+// 保存中・保存直後の入荷状態を、古い定期同期結果で巻き戻さないための一時オーバーレイ
+const pendingReceivedUpdates=new Map();
+const receivedUpdateKey=(oid,iid)=>String(oid)+'::'+String(iid);
 let personTags=[];
 let usualItems=[];
 let sharedReady=false;
@@ -754,28 +757,32 @@ async function bulkSetReceived(received){
   if(!changes.length){setSharedStatus('選択した商品はすでに指定の入荷状況です');return;}
   if(!confirm('選択した'+changes.length+'点を「'+(received?'入荷済':'未入荷')+'」に変更しますか？'))return;
 
-  // 先に対象商品をまとめて画面・端末キャッシュへ反映する。
+  // 画面を先に一度だけ更新。保存中の定期同期にも上書きさせない。
   historyBulkSaving=true;
-  changes.forEach(x=>{x.item.received=!!received;});
+  changes.forEach(x=>{
+    x.item.received=!!received;
+    pendingReceivedUpdates.set(receivedUpdateKey(x.orderId,x.itemId),!!received);
+  });
   saveSharedCache();
   renderHistory();
   setSharedStatus(changes.length+'点の入荷状況を画面に反映しました。共有先へ一括保存中…');
   try{
-    // 商品数にかかわらず、共有サーバーへの通信は1回だけ。
     await apiCall('setReceivedBulk',{
       updates:changes.map(x=>({orderId:x.orderId,itemId:x.itemId,received:!!received}))
     });
     historySelectedItems.clear();
     saveSharedCache();
     renderHistory();
-    setSharedStatus(changes.length+'点を1回の通信で共有保存しました');
+    setSharedStatus(changes.length+'点を共有保存しました。表示はそのまま維持します');
   }catch(e){
-    // 一括保存が失敗した場合は、対象全商品を変更前の状態へ戻す。
-    changes.forEach(x=>{x.item.received=x.previous;});
+    changes.forEach(x=>{
+      x.item.received=x.previous;
+      pendingReceivedUpdates.delete(receivedUpdateKey(x.orderId,x.itemId));
+    });
     saveSharedCache();
     renderHistory();
     setSharedStatus('一括保存に失敗したため、変更前の状態に戻しました');
-    alert('一括保存に失敗しました。変更した'+changes.length+'点をすべて元の状態に戻しました。\n'+e.message);
+    alert('一括保存に失敗しました。変更した'+changes.length+'点をすべて元の状態に戻しました。\\n'+e.message);
   }finally{
     historyBulkSaving=false;
   }
@@ -871,15 +878,22 @@ async function setReceived(oid,iid,v){
   const item=order&&order.items.find(i=>String(i.id)===String(iid));
   if(!item)return;
   const previous=!!item.received;
-  // 画面と端末キャッシュを先に更新し、通信は裏側で行う。
-  item.received=received;saveSharedCache();renderHistory();
+  const key=receivedUpdateKey(oid,iid);
+  // 画面を即時更新し、サーバー保存中・保存直後の古い同期結果から保護する。
+  item.received=received;
+  pendingReceivedUpdates.set(key,received);
+  saveSharedCache();
+  renderHistory();
   setSharedStatus('入荷状況を画面に反映しました。共有先へ保存中…');
   try{
     await apiCall('setReceived',{orderId:oid,itemId:iid,received});
-    setSharedStatus('入荷状況を全員に共有しました');
+    setSharedStatus('入荷状況を共有保存しました。表示はそのまま維持します');
   }catch(e){
-    item.received=previous;saveSharedCache();renderHistory();
-    alert('入荷状況を共有保存できませんでした。元の表示に戻しました。\n'+e.message);
+    item.received=previous;
+    pendingReceivedUpdates.delete(key);
+    saveSharedCache();
+    renderHistory();
+    alert('入荷状況を共有保存できませんでした。元の表示に戻しました。\\n'+e.message);
     setSharedStatus('入荷状況の更新に失敗しました');
   }
 }
@@ -1374,6 +1388,20 @@ async function refreshSharedData(silent=false){
   suppliers=data.suppliers||[];
   // 削除と同時進行していた古い取得結果から、削除済み注文が復活するのを防ぐ。
   orders=(data.orders||[]).filter(o=>!deletedOrderIds.has(String(o.id)));
+  // 定期同期が保存前の古い値を返しても、画面上の即時変更を優先する。
+  // サーバー側で同じ値を確認できた時点で、その商品の保護を解除する。
+  for(const order of orders){
+    for(const item of (order.items||[])){
+      const key=receivedUpdateKey(order.id,item.id);
+      if(!pendingReceivedUpdates.has(key))continue;
+      const expected=pendingReceivedUpdates.get(key);
+      if(!!item.received===expected){
+        pendingReceivedUpdates.delete(key);
+      }else{
+        item.received=expected;
+      }
+    }
+  }
   personTags=Array.isArray(data.personTags)?data.personTags:[];
   const hadSharedUsual=Array.isArray(data.usualItems);
   usualItems=hadSharedUsual?data.usualItems.map(x=>({name:String(x.name||''),variant:String(x.variant||'')})):USUAL_HIROYA_ITEMS.map(x=>({...x}));
