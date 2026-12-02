@@ -300,6 +300,49 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 </style>
 
+
+<style id="mobile-history-status-select-pill">
+@media(max-width:700px){
+  /* 入荷状況の選択欄を省スペースな色付きタグにする。selectのままなので変更操作は維持 */
+  .history-mobile-controls label{
+    display:inline-flex!important;
+    align-items:center!important;
+    flex:0 0 auto!important;
+    margin:0!important;
+  }
+  .history-mobile-controls select.status-select{
+    -webkit-appearance:none!important;
+    appearance:none!important;
+    background-image:none!important;
+    border:0!important;
+    border-radius:999px!important;
+    box-shadow:none!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:25px!important;
+    height:25px!important;
+    padding:3px 10px!important;
+    margin:0!important;
+    font-size:11px!important;
+    font-weight:700!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    text-align-last:center!important;
+    white-space:nowrap!important;
+    cursor:pointer!important;
+  }
+  .history-mobile-controls select.status-select:has(option[value="0"]:checked){
+    color:#b42318!important;
+    background-color:#fee4e2!important;
+  }
+  .history-mobile-controls select.status-select:has(option[value="1"]:checked){
+    color:#067647!important;
+    background-color:#d1fadf!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <div class="app">
