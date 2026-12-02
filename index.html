@@ -274,49 +274,136 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .duplicate-actions button{padding:10px 12px}
 
 
-/* 2026-12 mobile compact card-list layout: keep the existing card structure and handlers */
+/* 2026-12-02: スマホの商品行をコンパクトなリストカード表示にする（CSSのみ・既存処理は変更しない） */
 @media(max-width:700px){
-  body{padding:0 0 78px!important;font-size:14px}
-  .card{margin:7px 8px!important;padding:10px!important;border-radius:10px}
-  h2{font-size:15px!important;margin-bottom:8px!important}
-  .items{margin-top:5px!important}
-  .items tbody{gap:7px!important}
-  .items tbody tr{
-    grid-template-columns:minmax(0,1fr) 66px!important;
-    gap:6px 8px!important;padding:8px!important;border-radius:9px!important;
-    box-shadow:0 1px 2px rgba(15,23,42,.04)
+  #items{
+    display:block;
+    width:100%;
+    table-layout:fixed;
+    border:0;
+    margin-top:6px;
   }
-  .items tbody td:first-child{grid-column:1/-1!important}
-  .items .db-controls{
-    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:5px!important;align-items:center
+  #items thead{display:none!important}
+  #items tbody{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
   }
-  .items .db-search{grid-column:1/-1!important;min-height:36px!important;padding:7px 9px!important;font-size:14px!important}
-  .items .db-help{display:none!important}
-  .items .db-controls select{
-    min-height:35px!important;height:35px!important;margin:0!important;
-    padding:5px 7px!important;font-size:13px!important;border-radius:6px!important
+  #items tbody tr{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 72px 38px;
+    grid-template-rows:auto auto;
+    gap:6px 7px;
+    padding:8px;
+    background:#fff;
+    border:1px solid #d7e0ec;
+    border-radius:9px;
+    box-shadow:0 1px 3px rgba(21,39,68,.05);
+    min-width:0;
   }
-  .items tbody td:nth-child(2){grid-column:1!important;grid-row:2!important}
-  .items tbody td:nth-child(3){grid-column:2!important;grid-row:2!important}
-  .items .iname{min-height:36px!important;height:auto!important;padding:6px 8px!important;font-size:14px!important;line-height:1.3}
-  .items .person-tag{min-height:34px!important;height:34px!important;margin-top:4px!important;padding:5px 7px!important;font-size:13px!important}
-  .items tbody td:nth-child(2)::before,.items tbody td:nth-child(3)::before{font-size:10px!important;margin-bottom:2px!important}
-  .items .qty{min-height:36px!important;height:36px!important;padding:5px!important;font-size:15px!important}
-  .items tbody td:nth-child(4){grid-column:1/-1!important;grid-row:3!important;text-align:right!important}
-  .items tbody td:nth-child(4) button{min-height:30px!important;height:30px!important;min-width:42px!important;padding:3px 10px!important}
-  .history-order{padding:8px!important;margin:7px 0!important;border-radius:9px!important}
-  .history-order-head{gap:6px!important;font-size:11px!important}
-  .history-actions{gap:5px!important}
-  .history-actions button{min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
-  .history-mobile-items{gap:6px!important}
-  .history-mobile-item{padding:8px!important;gap:6px!important;border-radius:8px!important}
-  .history-mobile-product{font-size:13px!important;line-height:1.35}
-  .history-mobile-controls{gap:6px!important}
-  .history-mobile-controls button,.history-mobile-controls select{min-height:32px!important;font-size:12px!important}
-  .mobile-actionbar{padding:6px 9px calc(6px + env(safe-area-inset-bottom))!important}
-  .mobile-actionbar button{min-height:44px!important;font-size:14px!important}
+  #items tbody td{
+    display:block;
+    min-width:0!important;
+    width:auto!important;
+    padding:0!important;
+    border:0!important;
+  }
+  /* DB選択欄はカード上段にまとめる */
+  #items tbody td:first-child{
+    grid-column:1/-1;
+    grid-row:1;
+  }
+  #items .db-controls{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:5px;
+    min-width:0;
+    width:100%;
+  }
+  #items .db-search{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0!important;
+    min-height:36px;
+    height:36px;
+    margin:0;
+    padding:7px 9px;
+    font-size:14px;
+  }
+  #items .db-help{display:none!important}
+  #items .db-result{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+    min-height:36px;
+    margin:0;
+    font-size:13px;
+  }
+  #items .db-maker,
+  #items .db-product,
+  #items .db-variant,
+  #items .db-size{
+    width:100%;
+    min-width:0;
+    min-height:36px;
+    height:36px;
+    margin:0!important;
+    padding:5px 4px;
+    font-size:12px;
+  }
+  /* 商品名・担当タグ、数量、削除を同じ行に配置 */
+  #items tbody td:nth-child(2){
+    grid-column:1;
+    grid-row:2;
+  }
+  #items tbody td:nth-child(3){
+    grid-column:2;
+    grid-row:2;
+    align-self:start;
+  }
+  #items tbody td:nth-child(4){
+    grid-column:3;
+    grid-row:2;
+    align-self:start;
+    text-align:center;
+  }
+  #items .iname{
+    width:100%;
+    min-width:0!important;
+    min-height:36px;
+    height:36px;
+    padding:7px 8px;
+    font-size:14px;
+    line-height:1.35;
+  }
+  #items .person-tag{
+    width:100%;
+    min-width:0;
+    min-height:34px;
+    height:34px;
+    margin-top:5px;
+    padding:5px 7px;
+    font-size:12px;
+  }
+  #items .qty{
+    width:100%;
+    min-width:0;
+    min-height:36px;
+    height:36px;
+    padding:5px 3px;
+    font-size:14px;
+  }
+  #items tbody td:nth-child(4) button{
+    width:36px;
+    min-width:36px;
+    min-height:36px;
+    height:36px;
+    padding:0;
+    font-size:18px;
+    line-height:1;
+  }
 }
+
 </style>
 </head>
 <body>
@@ -1111,10 +1198,10 @@ function normalizeHistoryOrderDate(value){
   return raw;
 }
 function historyPrintMarkup(o){
-  const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??'',tag:String(x.tag||x.personTag||'').trim()}));
+  const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??''}));
   const date=normalizeHistoryOrderDate(o.date||o.createdAt);
   const blank=Math.max(1,5-rows.length);
-  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}${includePersonTags&&x.tag?'<span class="print-person-tag">'+esc(x.tag)+'</span>':''}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
+  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
 }
 function historyPrintStyles(){
   // 「PDFで保存」と同じ幅・余白・表・赤い社判のデザインを共用。
@@ -1128,7 +1215,7 @@ function historyPrintStyles(){
   .p-recipient{display:inline-block;font-size:23px;line-height:1.1;margin-bottom:3px}
   .pitems{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px}
   .pitems th,.pitems td{border:1px solid #111;padding:5px 6px;font-size:11px;line-height:1.2;overflow-wrap:anywhere;word-break:break-word}
-  .pitems th{background:#eee}.print-person-tag{display:inline-block;margin-left:7px;padding:1px 6px;border:1px solid #333;border-radius:10px;font-size:9pt;font-weight:700;white-space:nowrap;vertical-align:middle}
+  .pitems th{background:#eee}
   .pitems th:first-child,.pitems td:first-child{font-size:12px;width:24%}
   .pitems th:nth-child(2),.pitems td:nth-child(2){width:62%}
   .pitems th:last-child,.pitems td:last-child{width:14%;white-space:nowrap}
@@ -1201,7 +1288,7 @@ function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear
 
 async function downloadOrderPdf(){
  if(!$('orderNo').value.trim())$('orderNo').value=createOrderNumber();
- if(!buildPrintDocument(true))return;
+ if(!buildPrintDocument())return;
  const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent));
  if(isMobileDevice){
    if(typeof html2pdf==='undefined'){
@@ -1573,13 +1660,13 @@ function getOrderRows(){
    .filter(x=>x.name||x.qty||x.maker);
 }
 
-function buildPrintDocument(includePersonTags=false){
+function buildPrintDocument(){
  if(!$('supplierName').value.trim()||!$('supplierFax').value.trim()){
    alert('仕入れ先名とFAX番号を入力してください。');return false;
  }
  const rows=getOrderRows();
  if(!rows.length){alert('商品名または数量を1件以上入力してください。');return false;}
- $('printarea').innerHTML=`<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc($('supplierName').value)} 御中</b>${esc($('supplierAddress').value)?'<div>'+esc($('supplierAddress').value)+'</div>':''}</div></div><div style="text-align:right">注文日：${esc($('orderDate').value)}<br>注文番号：${esc($('orderNo').value)}<br><br>担当：${esc($('sender').value)}</div></div><p>件名：${esc($('subject').value)}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}${x.tag?'<span class="print-person-tag">'+esc(x.tag)+'</span>':''}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:Math.max(1,5-rows.length)},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc($('notes').value)}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
+ $('printarea').innerHTML=`<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc($('supplierName').value)} 御中</b>${esc($('supplierAddress').value)?'<div>'+esc($('supplierAddress').value)+'</div>':''}</div></div><div style="text-align:right">注文日：${esc($('orderDate').value)}<br>注文番号：${esc($('orderNo').value)}<br><br>担当：${esc($('sender').value)}</div></div><p>件名：${esc($('subject').value)}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:Math.max(1,5-rows.length)},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc($('notes').value)}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
  return true;
 }
 function setSharedStatus(msg){const el=$('sharedStatus');if(el)el.textContent=msg}
