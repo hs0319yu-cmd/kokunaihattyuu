@@ -264,6 +264,15 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .history-tag-picker-actions button{padding:9px 13px}
 .history-tag-edit option{background:#fff;color:#111827;font-weight:400}
 
+
+.duplicate-check-overlay{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.duplicate-check-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.duplicate-check-box h3{margin:0 0 10px;color:#b42318;font-size:19px}
+.duplicate-match-list{max-height:45vh;overflow:auto;margin:12px 0}
+.duplicate-match{padding:10px;border:1px solid #fecdca;background:#fff7f6;border-radius:8px;margin:7px 0;line-height:1.55}
+.duplicate-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.duplicate-actions button{padding:10px 12px}
+
 </style>
 </head>
 <body>
@@ -660,6 +669,42 @@ function applyMakerToSupplier(maker,applyToRows=true){
  }
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function duplicatePendingItems(rows){
+ const norm=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
+ const matches=[];
+ (rows||[]).forEach((row,idx)=>{
+  const name=norm(row.name), maker=norm(row.maker);
+  if(!name)return;
+  orders.forEach(order=>{
+   (order.items||[]).forEach(item=>{
+    if(item.received===true)return;
+    if(norm(item.name)===name && (!maker || !norm(item.maker) || norm(item.maker)===maker)){
+     matches.push({order,item, current:row,idx});
+    }
+   });
+  });
+ });
+ return matches;
+}
+function duplicateCheckDialog(matches){
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');overlay.className='duplicate-check-overlay';
+  const shell=document.createElement('div');shell.className='duplicate-check-box';
+  const rows=matches.map(m=>`<div class="duplicate-match"><b>${esc(m.item.name)}</b><br>注文日：${esc(m.order.date||'不明')}　注文者：${esc(m.order.operator||'不明')}<br>仕入先：${esc(m.order.supplier||'不明')}　数量：${esc(m.item.qty||'')}<br><span class="small">注文番号：${esc(m.order.id||'')}</span></div>`).join('');
+  shell.innerHTML=`<h3>過去に同じ商品の未入荷があります</h3><p>商品名・サイズ・色などが一致する未入荷履歴が見つかりました。重複注文にご注意ください。</p><div class="duplicate-match-list">${rows}</div><div class="duplicate-actions"><button type="button" data-act="history">注文履歴を見る</button><button type="button" class="green" data-act="continue">このまま注文する</button><button type="button" data-act="cancel">キャンセル</button></div>`;
+  overlay.appendChild(shell);document.body.appendChild(overlay);
+  shell.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+   const act=btn.dataset.act;overlay.remove();
+   if(act==='history'){openOrderHistory();resolve(false);}
+   else resolve(act==='continue');
+  });
+ });
+}
+async function confirmNoDuplicatePending(rows){
+ const matches=duplicatePendingItems(rows);
+ return !matches.length || await duplicateCheckDialog(matches);
+}
 function newOrder(){if(confirm('注文内容をクリアして新規注文にしますか？')){ $('orderNo').value='';$('subject').value='';$('notes').value='';$('itemRows').innerHTML='';addItem();$('orderDate').value=new Date().toISOString().slice(0,10)}}
 function saveDraft(){let data={date:$('orderDate').value,no:$('orderNo').value,sender:$('sender').value,subject:$('subject').value,notes:$('notes').value,supplier:$('supplierName').value,fax:$('supplierFax').value,address:$('supplierAddress').value,items:[...document.querySelectorAll('#itemRows tr')].map(r=>[r.querySelector('.iname').value,r.querySelector('.qty').value])};localStorage.setItem('faxorder_draft',JSON.stringify(data));alert('このブラウザーに注文内容を一時保存しました。')}
 async function saveOrderHistory(rows){
@@ -1087,6 +1132,7 @@ async function sendFax(){
  const rows=getOrderRows();
  if(!rows.length){alert('商品名または数量を1件以上入力してください。');return;}
  if(!$('orderNo').value.trim())$('orderNo').value=createOrderNumber();
+ if(!await confirmNoDuplicatePending(rows))return;
  if(!buildPrintDocument())return;
  const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent));
  if(isMobileDevice){
@@ -1142,6 +1188,7 @@ async function printOrderAndAskHistory(){
  }
  if(!rows.length){alert('商品名または数量を1件以上入力してください。');return;}
  if(!$('orderNo').value.trim())$('orderNo').value=createOrderNumber();
+ if(!await confirmNoDuplicatePending(rows))return;
  if(!buildPrintDocument())return;
 
  // スマートフォンだけPDFを直接生成してプレビューする。PCの印刷処理には触れない。
