@@ -672,18 +672,18 @@ function applyMakerToSupplier(maker,applyToRows=true){
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function duplicateProductIdentity(value,makerValue){
- const norm=v=>normalizeSearchText(String(v||'').replace(/\\s+/g,' ').trim());
+ const norm=v=>normalizeSearchText(String(v||'').replace(/\s+/g,' ').trim());
  const normalizeAlias=v=>{
-  let text=String(v||'').replace(/\\s+/g,' ').trim();
+  let text=String(v||'').replace(/\s+/g,' ').trim();
   // DBの「都城製木刀…木刀」と入力表記「都城製木刀…」の揺れを吸収。
-  if((text.match(/木刀/g)||[]).length>1)text=text.replace(/木刀\\s*$/,'');
+  if((text.match(/木刀/g)||[]).length>1)text=text.replace(/木刀\s*$/,'');
   return norm(text);
  };
  // 品番表記（例: W-R / W-R3 / W-R1）を比較用文字列から除去。
  // 商品名・規格・サイズなどの属性は残すため、異なる商品は一致しない。
  const withoutItemCodes=v=>String(v||'')
   .replace(/[A-Za-z]{1,6}[-ー－][A-Za-z0-9-]{1,8}/g,' ')
-  .replace(/\\s+/g,' ').trim();
+  .replace(/\s+/g,' ').trim();
  const target=normalizeAlias(withoutItemCodes(value)),maker=norm(makerValue);
  if(!target)return null;
  const candidates=PRODUCT_DB.filter(p=>!maker||!norm(p.maker)||norm(p.maker)===maker).filter(p=>{
