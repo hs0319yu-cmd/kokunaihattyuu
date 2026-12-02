@@ -672,27 +672,55 @@ function applyMakerToSupplier(maker,applyToRows=true){
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function duplicateProductIdentity(value,makerValue){
- // 品番の有無・表記揺れを全商品共通で吸収し、商品属性は残す。
- // 例: 「商品名 W-R3」と「商品名」は同一キーになる。
- const text=String(value||'').normalize('NFKC').toLowerCase()
-  .replace(/[‐‑‒–—―ー−]/g,'-')
-  .replace(/\\b[a-z]{1,6}-[a-z0-9]{1,8}\\b/gi,' ')
-  .replace(/\\s+/g,' ').trim();
- const normalized=normalizeSearchText(text);
- return normalized||null;
+ // 品番・空白・全角半角などの表記揺れを除いた比較用商品名。
+ const withoutItemCodes=v=>String(v||'')
+  .replace(/[A-Za-z]{1,6}[-ー－][A-Za-z0-9-]{0,8}/g,' ')
+  .replace(/\s+/g,' ').trim();
+ let text=withoutItemCodes(value);
+ // DB表記と手入力表記の「木刀」重複を吸収。
+ if((text.match(/木刀/g)||[]).length>1)text=text.replace(/木刀\s*$/,'');
+ return normalizeSearchText(text);
 }
+function duplicateProductSimilarity(a,b){
+ const x=duplicateProductIdentity(a),y=duplicateProductIdentity(b);
+ if(!x||!y)return 0;
+ if(x===y)return 1;
+ // サイズ・色・素材・仕様の明示的な違いは、類似度に関係なく別商品。
+ const groups=[
+  ['小刀','中刀','大刀','特大刀','短刀','長刀','小','中','大','特大','S','M','L','LL','XL','2L','3L','4L'],
+  ['赤樫','白樫','黒樫','赤檀','白檀','樫','白木','竹','カーボン','樹脂','木製','竹製'],
+  ['赤','白','黒','青','紺','緑','黄','黄色','紫','茶','透明','銀','金'],
+  ['右用','左用','右','左','男女兼用','大人用','子供用','一般用','試合用','練習用','硬','軟','中硬','特硬']
+ ];
+ for(const terms of groups){
+  const extract=text=>{
+   const found=terms.filter(t=>text.includes(normalizeSearchText(t)));
+   return found.filter(t=>!found.some(other=>other.length>t.length&&other.includes(t)));
+  };
+  const ax=extract(x),by=extract(y);
+  if(ax.length&&by.length&&!ax.some(t=>by.includes(t)))return 0;
+ }
+ // 正規化Levenshtein類似度。商品名の長さに対する編集距離で算出。
+ const aa=[...x],bb=[...y];
+ let prev=Array.from({length:bb.length+1},(_,i)=>i);
+ for(let i=1;i<=aa.length;i++){
+  const cur=[i];
+  for(let j=1;j<=bb.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(aa[i-1]===bb[j-1]?0:1));
+  prev=cur;
+ }
+ return Math.max(0,1-prev[bb.length]/Math.max(aa.length,bb.length));
+}
+function duplicateProductsMatch(a,b){return duplicateProductSimilarity(a,b)>=0.90;}
 function duplicatePendingItems(rows){
  const norm=v=>normalizeSearchText(String(v||'').replace(/\s+/g,' ').trim());
  const matches=[];
  (rows||[]).forEach((row,idx)=>{
   const name=norm(row.name), maker=norm(row.maker);
   if(!name)return;
-  const rowIdentity=duplicateProductIdentity(row.name,row.maker);
   orders.forEach(order=>{
    (order.items||[]).forEach(item=>{
     if(item.received===true)return;
-    const itemIdentity=duplicateProductIdentity(item.name,item.maker);
-    const sameProduct=!!rowIdentity&&!!itemIdentity&&rowIdentity===itemIdentity;
+    const sameProduct=duplicateProductsMatch(row.name,item.name);
     if(sameProduct && (!maker || !norm(item.maker) || norm(item.maker)===maker)){
      matches.push({order,item,current:row,idx});
     }
