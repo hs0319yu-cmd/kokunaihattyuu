@@ -16,7 +16,7 @@
 <style>
 :root{font-family:"Yu Gothic UI","Meiryo",sans-serif;color:#243047;background:#f3f6fa}
 *{box-sizing:border-box}body{margin:0;padding:22px}.app{max-width:1050px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px;position:sticky;top:0;z-index:900;background:rgba(243,246,250,.97);padding:10px 12px;border-bottom:1px solid #dce3ec;box-shadow:0 3px 12px #15274412;backdrop-filter:blur(8px)}
 h1{font-size:25px;margin:0}header p{margin:5px 0 0;color:#667085;font-size:13px}
 .card{background:#fff;border:1px solid #dce3ec;border-radius:13px;padding:20px;margin:14px 0;box-shadow:0 2px 8px #1527440a}
 h2{font-size:17px;margin:0 0 14px}
@@ -40,7 +40,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:700px){
  body{padding:0 0 92px;background:#eef2f7;font-size:15px}
  .app{width:100%;max-width:none}
- header{padding:16px 14px 10px;margin:0;gap:8px;align-items:center;flex-direction:row}
+ header{padding:12px 14px 10px;margin:0;gap:8px;align-items:center;flex-direction:row;top:0}
  h1{font-size:20px;line-height:1.3}
  header p{font-size:11px;line-height:1.4}
  header .screen-actions button{padding:9px 11px;white-space:nowrap}
@@ -176,6 +176,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:1100px){.usual-items{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
+.history-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #e2e8f0}.history-back-button{background:#e8edf5;color:#243047;min-height:40px;padding:8px 14px;font-weight:800}.history-card{scroll-margin-top:90px}
 .history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}
 .history-order-select-label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;margin-right:8px}.history-order-select{width:17px;height:17px;accent-color:#1769aa;vertical-align:middle}
 .history-bulk-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px solid #d7dee7;border-radius:10px;background:#f8fafc}
@@ -207,7 +208,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <p class="small">登録内容はこのパソコンのブラウザー内に保存されます（別のPC・ブラウザーには自動同期されません）。</p>
 </section>
 
-<section class="card entry">
+<section class="card entry" id="orderEntrySection">
 <h2>② 注文内容</h2>
 <div class="grid">
 <div><label>注文日</label><input id="orderDate" type="date"></div>
@@ -233,7 +234,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <div class="mobile-actionbar" aria-label="スマートフォン用操作">
  <button class="print-action" type="button" onclick="printOrderAndAskHistory()">PDFを印刷</button>
 </div>
-<section class="card history-card" id="orderHistorySection"><h2>③ 注文履歴・入荷管理</h2><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectAllOrders" onchange="toggleAllOrderItems(this.checked)"> 全注文の商品を全選択</label><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
+<section class="card history-card" id="orderHistorySection"><div class="history-topbar"><h2 style="margin:0">③ 注文履歴・入荷管理</h2><button type="button" class="history-back-button" onclick="backToOrderEntry()">← 注文画面に戻る</button></div><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectAllOrders" onchange="toggleAllOrderItems(this.checked)"> 全注文の商品を全選択</label><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
 </div>
 
 
@@ -592,8 +593,13 @@ async function saveOrderHistory(rows){
 function openOrderHistory(){
  const section=$('orderHistorySection');
  if(!section)return;
- // 取得済みの共有データをその場で即時描画し、履歴欄へ一度で移動する。
+ // 取得済みデータを先に描画してから、履歴の先頭へ即時移動する。
  renderHistory();
+ section.scrollIntoView({behavior:'auto',block:'start'});
+}
+function backToOrderEntry(){
+ const section=$('orderEntrySection');
+ if(!section)return;
  section.scrollIntoView({behavior:'auto',block:'start'});
 }
 function historyMonthKey(value){
@@ -865,7 +871,47 @@ function printHistoryOrder(orderId,mode){
   w.onload=()=>{w.focus();setTimeout(()=>w.print(),250);};
   setSharedStatus('履歴をPDF保存と同じデザインで印刷します（注文履歴への追加はしていません）');
 }
-async function deleteOrder(id){if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;setSharedStatus('履歴を削除しています…');try{const data=await apiCall('deleteOrder',{orderId:id});orders=data.orders||[];saveSharedCache();renderHistory();setSharedStatus('履歴を共有削除しました')}catch(e){alert('履歴を削除できませんでした。'+e.message);setSharedStatus('履歴削除に失敗しました')}}
+const deletingHistoryOrders = new Set();
+async function deleteOrder(id){
+ const orderId=String(id);
+ if(deletingHistoryOrders.has(orderId))return;
+ if(!confirm('この注文履歴を全員の共有履歴から削除しますか？'))return;
+
+ const index=orders.findIndex(o=>String(o.id)===orderId);
+ if(index<0)return;
+ const removed=orders[index];
+ const selectedBefore=[...historySelectedItems];
+ deletingHistoryOrders.add(orderId);
+
+ // 画面と端末キャッシュから先に消し、共有サーバーへの保存は裏で実行。
+ orders.splice(index,1);
+ (removed.items||[]).forEach(it=>historySelectedItems.delete(historySelectionKey(orderId,it.id)));
+ saveSharedCache();
+ renderHistory();
+ setSharedStatus('履歴を画面から削除しました。共有データをバックグラウンド更新中…');
+
+ try{
+   const data=await apiCall('deleteOrder',{orderId});
+   if(data&&Array.isArray(data.orders))orders=data.orders;
+   saveSharedCache();
+   renderHistory();
+   setSharedStatus('履歴を全員の共有データから削除しました');
+ }catch(e){
+   // 保存失敗時は元の位置・選択状態へ戻す。
+   if(!orders.some(o=>String(o.id)===orderId)){
+     orders.splice(Math.min(index,orders.length),0,removed);
+   }
+   historySelectedItems.clear();
+   selectedBefore.forEach(k=>historySelectedItems.add(k));
+   saveSharedCache();
+   renderHistory();
+   setSharedStatus('履歴削除に失敗したため、画面を元に戻しました');
+   alert('履歴を削除できませんでした。変更を元に戻しました。\n'+e.message);
+ }finally{
+   deletingHistoryOrders.delete(orderId);
+ }
+}
+
 // 注文書を印刷し、印刷画面を閉じた後に注文履歴へ登録するか選択する。
 function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+now.getTime().toString().slice(-6)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();}
 
