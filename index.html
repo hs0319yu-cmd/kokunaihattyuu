@@ -938,6 +938,8 @@ function printHistoryOrder(orderId,mode){
   setSharedStatus('履歴をPDF保存と同じデザインで印刷します（注文履歴への追加はしていません）');
 }
 const deletingHistoryOrders = new Set();
+// 削除後に古い getData / deleteOrder の応答が届いても、画面へ復活させないための一時的な除外リスト。
+const deletedOrderIds = new Set();
 async function deleteOrder(id){
  const orderId=String(id);
  if(deletingHistoryOrders.has(orderId))return;
@@ -948,6 +950,7 @@ async function deleteOrder(id){
  const removed=orders[index];
  const selectedBefore=[...historySelectedItems];
  deletingHistoryOrders.add(orderId);
+ deletedOrderIds.add(orderId);
 
  // 画面と端末キャッシュから先に消し、共有サーバーへの保存は裏で実行。
  orders.splice(index,1);
@@ -957,13 +960,14 @@ async function deleteOrder(id){
  setSharedStatus('履歴を画面から削除しました。共有データをバックグラウンド更新中…');
 
  try{
-   const data=await apiCall('deleteOrder',{orderId});
-   if(data&&Array.isArray(data.orders))orders=data.orders;
+   await apiCall('deleteOrder',{orderId});
+   // 応答に含まれる orders は古い一覧の可能性があるため絶対に採用しない。
+   // 画面上の orders は削除直後の状態を維持する。
    saveSharedCache();
-   renderHistory();
    setSharedStatus('履歴を全員の共有データから削除しました');
  }catch(e){
-   // 保存失敗時は元の位置・選択状態へ戻す。
+   // 保存失敗時だけ除外を解除し、元の位置・選択状態へ戻す。
+   deletedOrderIds.delete(orderId);
    if(!orders.some(o=>String(o.id)===orderId)){
      orders.splice(Math.min(index,orders.length),0,removed);
    }
@@ -1367,7 +1371,10 @@ async function refreshSharedData(silent=false){
  if(!silent&&!sharedReady)setSharedStatus('共有データを読み込んでいます…');
  try{
   const data=await apiCall('getData');
-  suppliers=data.suppliers||[];orders=data.orders||[];personTags=Array.isArray(data.personTags)?data.personTags:[];
+  suppliers=data.suppliers||[];
+  // 削除と同時進行していた古い取得結果から、削除済み注文が復活するのを防ぐ。
+  orders=(data.orders||[]).filter(o=>!deletedOrderIds.has(String(o.id)));
+  personTags=Array.isArray(data.personTags)?data.personTags:[];
   const hadSharedUsual=Array.isArray(data.usualItems);
   usualItems=hadSharedUsual?data.usualItems.map(x=>({name:String(x.name||''),variant:String(x.variant||'')})):USUAL_HIROYA_ITEMS.map(x=>({...x}));
   if(!data.usualListInitialized&&!usualItems.some(x=>x.name==='アクリルカラー鍔'))usualItems.push({name:'アクリルカラー鍔',variant:''});
