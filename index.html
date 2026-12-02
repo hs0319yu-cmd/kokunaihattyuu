@@ -343,6 +343,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 const $=id=>document.getElementById(id);
 let suppliers=[];
 let orders=[];
+let duplicateHistoryFilter=null;
 let personTags=[];
 let usualItems=[];
 let sharedReady=false;
@@ -696,10 +697,22 @@ function duplicateCheckDialog(matches){
   overlay.appendChild(shell);document.body.appendChild(overlay);
   shell.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
    const act=btn.dataset.act;overlay.remove();
-   if(act==='history'){openOrderHistory();resolve(false);}
+   if(act==='history'){openDuplicateOrderHistory(matches);resolve(false);}
    else resolve(act==='continue');
   });
  });
+}
+function openDuplicateOrderHistory(matches){
+ duplicateHistoryFilter=new Set((matches||[]).map(m=>String(m.order.id)+'::'+String(m.item.id)));
+ // 履歴画面を該当商品だけの表示に切り替える
+ const section=$('orderHistorySection');
+ if(!section)return;
+ renderHistory();
+ section.scrollIntoView({behavior:'auto',block:'start'});
+}
+function clearDuplicateOrderHistory(){
+ duplicateHistoryFilter=null;
+ renderHistory();
 }
 async function confirmNoDuplicatePending(rows){
  const matches=duplicatePendingItems(rows);
@@ -715,6 +728,7 @@ async function saveOrderHistory(rows){
  try{const saved=await apiCall('saveOrder',{record});const ix=orders.findIndex(o=>o.id===saved.id);if(ix>=0)orders[ix]=saved;else orders.unshift(saved);saveSharedCache();$('orderNo').value=no;renderHistory();setSharedStatus('注文履歴を全員に共有しました');return true;}catch(e){setSharedStatus('注文履歴の保存に失敗しました');alert('共有保存に失敗しました。印刷前に通信状態を確認してください。\n'+e.message);return false;}
 }
 function openOrderHistory(){
+ duplicateHistoryFilter=null;
  const section=$('orderHistorySection');
  if(!section)return;
  // 取得済みデータを先に描画してから、履歴の先頭へ即時移動する。
@@ -924,8 +938,9 @@ function renderHistory(){
 
   const list=orders.map(o=>{
     const items=(o.items||[]).filter(it=>{
+      if(duplicateHistoryFilter && !duplicateHistoryFilter.has(String(o.id)+'::'+String(it.id)))return false;
       const tag=String(it.tag||it.personTag||'').trim();
-      return person==='all'||(person==='__none__'?!tag:tag===person);
+      return duplicateHistoryFilter ? true : (person==='all'||(person==='__none__'?!tag:tag===person));
     });
     return {order:o,items};
   }).filter(({order:o,items})=>{
@@ -933,12 +948,15 @@ function renderHistory(){
     const orderMonth=historyMonthKey(o.date||o.createdAt);
     const hay=[o.id,o.date,o.operator,o.supplier,...items.flatMap(i=>[i.name,i.tag||i.personTag||''])].join(' ').toLowerCase();
     const done=items.length>0&&items.every(i=>i.received);
-    return (month==='all'||orderMonth===month)&&(!q||hay.includes(q))&&
+    return duplicateHistoryFilter ? true : ((month==='all'||orderMonth===month)&&(!q||hay.includes(q))&&
       (maker==='all'||String(o.supplier||'').trim()===maker)&&
-      (f==='all'||(f==='pending'&&!done)||(f==='received'&&done));
+      (f==='all'||(f==='pending'&&!done)||(f==='received'&&done)));
   });
 
-  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><label class="history-order-select-label"><input type="checkbox" class="history-order-select" data-order-id="${esc(o.id)}" onchange="toggleHistoryOrderSelection(this)"> この注文を全選択</label> <b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${historyTagSelectHtml(o.id,it)}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> ${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${historyTagSelectHtml(o.id,it)}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><label class="history-order-select-label"><input type="checkbox" class="history-order-select" data-order-id="${esc(o.id)}" onchange="toggleHistoryOrderSelection(this)"> この注文を全選択</label> <b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}${(it.variant||it.size||it.color)?'<small style="display:block;color:#667085">バリエーション：'+esc(it.variant||it.size||it.color)+'</small>':''}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${historyTagSelectHtml(o.id,it)}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> ${esc(it.name)}${(it.variant||it.size||it.color)?'<small style="display:block;color:#667085">バリエーション：'+esc(it.variant||it.size||it.color)+'</small>':''}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${historyTagSelectHtml(o.id,it)}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+  if(duplicateHistoryFilter){
+    $('historyList').insertAdjacentHTML('afterbegin', '<div class="notice" style="margin-bottom:12px"><b>重複チェック該当商品の履歴のみ表示中</b><br>今回見つかった商品に関係する注文履歴だけを表示しています。<button type="button" style="margin:8px 0 0" onclick="clearDuplicateOrderHistory()">通常の注文履歴に戻る</button></div>');
+  }
   updateHistorySelectionUI();
 }
 async function editHistoryQuantity(oid,iid){
