@@ -127,23 +127,23 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .history-mobile-items{display:none}
 @media(max-width:700px){
  .history-desktop-table{display:none!important}
- .history-mobile-items{display:flex;flex-direction:column;gap:9px;margin-top:12px}
- .history-mobile-item{background:#f8fafc;border:1px solid #dbe3ed;border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
- .history-mobile-product-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
- .history-mobile-product{font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;color:#172b4d;flex:1;min-width:0}
- .history-mobile-product-row .item-status{flex-shrink:0;margin-top:2px;font-size:11px}
- .history-mobile-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#667085;min-height:26px}
- .history-mobile-meta .person-tag-history{display:inline-flex;align-items:center;min-height:24px;font-size:12px}
- .history-mobile-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
- .history-mobile-controls>div,.history-mobile-controls>label{display:flex;flex-direction:column;gap:5px;min-width:0}
- .history-mobile-label{font-size:11px;color:#667085;font-weight:700}
- .history-mobile-controls strong{font-size:16px}
- .history-mobile-controls button{align-self:flex-start;min-height:34px;padding:6px 10px;font-size:12px}
- .history-mobile-controls .status-select{width:100%;max-width:none;min-height:40px;font-size:14px}
- .history-order-head{gap:9px}
- .history-order-head>div:first-child{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+ .history-mobile-items{display:flex;flex-direction:column;gap:0;margin-top:8px;border-top:1px solid #d8dee8}
+ .history-mobile-item{background:#fff;border:0;border-bottom:1px solid #e2e8f0;border-radius:0;padding:7px 3px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+ .history-mobile-product-row{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+ .history-mobile-product{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;color:#172b4d;min-width:0;flex:1}
+ .history-mobile-name{min-width:0;overflow-wrap:anywhere}
+ .history-mobile-variant{display:inline;color:#667085;font-size:10px;margin-left:4px}
+ .history-mobile-product-row .item-status{display:none}
+ .history-mobile-product .history-item-check{flex:0 0 auto;width:16px;height:16px;margin:0}
+ .history-mobile-product .history-tag-edit{flex:0 0 auto;padding:2px 7px;min-height:22px;font-size:10px;line-height:1.2}
+ .history-mobile-controls{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+ .history-mobile-qty{font-size:11px!important;white-space:nowrap}
+ .history-mobile-controls .history-qty-edit{min-height:24px;padding:2px 5px;font-size:10px}
+ .history-mobile-controls .status-select{width:auto;max-width:76px;min-height:27px;padding:2px 4px;font-size:10px}
+ .history-order-head{gap:7px}
+ .history-order-head>div:first-child{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
  .history-actions{width:100%}
- .history-actions button{flex:1;min-height:40px}
+ .history-actions button{flex:1;min-height:34px;padding:5px 8px;font-size:11px}
 }
 
 @media print{.pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid!important;page-break-inside:avoid!important}.psign{text-align:right;line-height:1.45;font-size:9pt}.psign .company{font-size:12pt;font-weight:700;color:#a00000;border:2px solid #a00000;display:inline-block;padding:5px 9px;margin-bottom:5px;letter-spacing:.08em}.psign strong{font-size:10pt}}
@@ -994,7 +994,7 @@ function renderHistory(){
       (f==='all'||(f==='pending'&&!done)||(f==='received'&&done)));
   });
 
-  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><label class="history-order-select-label"><input type="checkbox" class="history-order-select" data-order-id="${esc(o.id)}" onchange="toggleHistoryOrderSelection(this)"> この注文を全選択</label> <b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}${(it.variant||it.size||it.color)?'<small style="display:block;color:#667085">バリエーション：'+esc(it.variant||it.size||it.color)+'</small>':''}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${historyTagSelectHtml(o.id,it)}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> ${esc(it.name)}${(it.variant||it.size||it.color)?'<small style="display:block;color:#667085">バリエーション：'+esc(it.variant||it.size||it.color)+'</small>':''}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${historyTagSelectHtml(o.id,it)}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><label class="history-order-select-label"><input type="checkbox" class="history-order-select" data-order-id="${esc(o.id)}" onchange="toggleHistoryOrderSelection(this)"> この注文を全選択</label> <b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}${(it.variant||it.size||it.color)?'<small style="display:block;color:#667085">バリエーション：'+esc(it.variant||it.size||it.color)+'</small>':''}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${historyTagSelectHtml(o.id,it)}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> <span class="history-mobile-name">${esc(it.name)}${(it.variant||it.size||it.color)?'<small class="history-mobile-variant">'+esc(it.variant||it.size||it.color)+'</small>':''}</span>${historyTagSelectHtml(o.id,it)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-controls"><strong class="history-mobile-qty">数量：${esc(it.qty||'未入力')} <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">変更</button></strong><label><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
   if(duplicateHistoryFilter){
     $('historyList').insertAdjacentHTML('afterbegin', '<div class="notice" style="margin-bottom:12px"><b>重複チェック該当商品の履歴のみ表示中</b><br>今回見つかった商品に関係する注文履歴だけを表示しています。<button type="button" style="margin:8px 0 0" onclick="clearDuplicateOrderHistory()">通常の注文履歴に戻る</button></div>');
   }
@@ -1067,33 +1067,37 @@ function normalizeHistoryOrderDate(value){
   return raw;
 }
 function historyPrintMarkup(o){
-  const rows=(o.items||[]).map(x=>({name:x.name||'',tag:String(x.tag||x.personTag||'').trim(),qty:x.qty??''}));
+  const rows=(o.items||[]).map(x=>{
+    const tag=String(x.tag||x.personTag||'').trim();
+    const variant=x.variant||x.size||x.color||'';
+    return `<tr><td><span class="print-product-name">${esc(x.name||'')}</span>${variant?` <small class="print-variant">${esc(variant)}</small>`:''}${tag?` <span class="print-person-tag">${esc(tag)}</span>`:''}</td><td class="print-qty">${esc(x.qty??'')}</td></tr>`;
+  });
   const date=normalizeHistoryOrderDate(o.date||o.createdAt);
-  const blank=Math.max(1,5-rows.length);
-  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>誰の分か</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.tag||'')}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
+  return `<h1>注文履歴</h1><div class="history-print-head"><div><b>${esc(o.supplier||'')}</b></div><div class="history-print-meta">注文日：${esc(date)}　注文番号：${esc(o.id||'')}<br>注文者：${esc(o.operator||'')}</div></div>${o.subject?`<p class="history-print-subject">件名：${esc(o.subject)}</p>`:''}<table class="history-print-table"><thead><tr><th>商品名・タグ</th><th>数量</th></tr></thead><tbody>${rows.join('')}</tbody></table>${o.notes?`<div class="history-print-notes"><b>備考：</b>${esc(o.notes)}</div>`:''}`;
 }
 function historyPrintStyles(){
-  // 「PDFで保存」と同じ幅・余白・表・赤い社判のデザインを共用。
   return `<style>
-  @page{size:A4 portrait;margin:8mm}
-  body{margin:0;color:#111;background:#fff;font-family:"Yu Gothic","Meiryo",sans-serif}
-  .history-pdf-sheet{box-sizing:border-box;width:720px;max-width:720px;padding:22px 24px;background:#fff;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
-  h1{text-align:center;font-size:21px;border-bottom:2px solid #111;padding-bottom:5px;margin:0 0 10px}
-  .phead{display:flex;justify-content:space-between;gap:12px;margin:9px 0}
-  .pbox{padding:4px 0;min-height:0;display:flex;align-items:center;min-width:0}
-  .p-recipient{display:inline-block;font-size:23px;line-height:1.1;margin-bottom:3px}
-  .pitems{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px}
-  .pitems th,.pitems td{border:1px solid #111;padding:5px 6px;font-size:11px;line-height:1.2;overflow-wrap:anywhere;word-break:break-word}
-  .pitems th{background:#eee}
-  .pitems th:first-child,.pitems td:first-child{font-size:12px;width:24%}
-  .pitems th:nth-child(2),.pitems td:nth-child(2){width:62%}
-  .pitems th:last-child,.pitems td:last-child{width:14%;white-space:nowrap}
-  .pnote{box-sizing:border-box;width:100%;border:1px solid #111;padding:7px;min-height:42px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
-  .pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid;page-break-inside:avoid}
-  .psign{text-align:right;line-height:1.4;font-size:11px;max-width:100%;overflow-wrap:anywhere}
-  .psign .company{font-size:14px;font-weight:700;color:#a00000;border:2px solid #a00000;display:inline-block;padding:4px 7px;margin-bottom:4px;letter-spacing:.05em}
-  .psign strong{font-size:12px}
-  @media print{html,body{width:100%;margin:0}.history-pdf-sheet{break-inside:auto}.pitems tr{break-inside:avoid;page-break-inside:avoid}}
+  @page{size:A4 portrait;margin:10mm}
+  *{box-sizing:border-box}
+  body{margin:0;color:#172b4d;background:#fff;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:11px;line-height:1.35}
+  .history-pdf-sheet{width:100%;max-width:100%;padding:0;background:#fff;overflow-wrap:anywhere}
+  h1{text-align:left;font-size:17px;border-bottom:1px solid #cbd5e1;padding:0 0 7px;margin:0 0 10px;color:#172b4d}
+  .history-print-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 10px;padding:8px 10px;background:#f3f6fa;border:1px solid #d8dee8;border-radius:5px}
+  .history-print-head b{font-size:14px}
+  .history-print-meta{text-align:right;font-size:10px;line-height:1.6}
+  .history-print-subject{margin:6px 0 9px}
+  .history-print-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}
+  .history-print-table th,.history-print-table td{border:1px solid #d8dee8;padding:6px 8px;text-align:left;vertical-align:middle;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+  .history-print-table th{background:#f2f5f9;font-weight:700}
+  .history-print-table th:last-child,.history-print-table td:last-child{width:68px;text-align:right;white-space:nowrap}
+  .print-product-name{font-weight:600}
+  .print-variant{color:#667085;font-size:10px}
+  .print-person-tag{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:10px;background:#172b4d;color:#fff;font-size:9px;font-weight:700;white-space:nowrap;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-item-status{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:10px;font-size:9px;font-weight:700;white-space:nowrap;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-pending{background:#fee4e2;color:#b42318}.print-received{background:#d1fadf;color:#067647}
+  .print-qty{text-align:right!important}
+  .history-print-notes{margin-top:10px;padding:7px;border:1px solid #d8dee8;white-space:pre-wrap}
+  @media print{html,body{width:100%;margin:0}.history-print-table tr{break-inside:avoid;page-break-inside:avoid}}
   </style>`;
 }
 function printHistoryOrder(orderId,mode){
