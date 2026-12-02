@@ -254,8 +254,9 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .history-bulk-tools button:nth-of-type(1){background:#d1fadf;color:#067647;border:1px solid #a6f4c5;font-weight:800}
 .history-bulk-tools button:nth-of-type(2){background:#fee4e2;color:#b42318;border:1px solid #fecdca;font-weight:800}
 .history-bulk-tools button:nth-of-type(3){background:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:800}
-.history-tag-edit{max-width:150px;min-width:95px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font-size:12px;color:#243047}
-.history-tag-edit:focus{outline:2px solid #93c5fd;outline-offset:1px}
+.history-tag-edit{display:inline-block;max-width:150px;min-width:95px;padding:3px 22px 3px 9px;border:1px solid #111827;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;vertical-align:middle}
+.history-tag-edit:focus{outline:2px solid #93c5fd;outline-offset:2px}
+.history-tag-edit option{background:#fff;color:#111827;font-weight:400}
 
 </style>
 </head>
@@ -791,7 +792,7 @@ async function bulkSetReceived(received){
 function historyTagSelectHtml(oid,it){
   const current=String(it.tag||it.personTag||'').trim();
   const choices=[...new Set([...(personTags||[]),...(current?[current]:[])])];
-  return `<select class="history-tag-edit" aria-label="誰の分かを変更" onchange="editHistoryPersonTag('${esc(oid)}','${esc(it.id)}',this.value)"><option value="">未指定</option>${choices.map(t=>`<option value="${esc(t)}" ${t===current?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<select class="person-tag-history history-tag-edit" aria-label="誰の分か（タグを押して変更）" title="タグを押して変更" onchange="editHistoryPersonTag('${esc(oid)}','${esc(it.id)}',this.value)"><option value="" ${!current?'selected':''}>未指定</option>${choices.map(t=>`<option value="${esc(t)}" ${t===current?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 }
 async function editHistoryPersonTag(oid,iid,value){
   const order=orders.find(o=>String(o.id)===String(oid));
