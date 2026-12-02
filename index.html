@@ -254,8 +254,14 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .history-bulk-tools button:nth-of-type(1){background:#d1fadf;color:#067647;border:1px solid #a6f4c5;font-weight:800}
 .history-bulk-tools button:nth-of-type(2){background:#fee4e2;color:#b42318;border:1px solid #fecdca;font-weight:800}
 .history-bulk-tools button:nth-of-type(3){background:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:800}
-.history-tag-edit{display:inline-block;width:auto;max-width:120px;min-width:0;padding:3px 18px 3px 8px;border:1px solid #111827;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;vertical-align:middle}
+.history-tag-edit{display:inline-block;width:auto;max-width:120px;min-width:0;padding:3px 8px;border:1px solid #111827;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;vertical-align:middle}
 .history-tag-edit:focus{outline:2px solid #93c5fd;outline-offset:2px}
+.history-tag-picker-overlay{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.history-tag-picker{width:min(360px,100%);background:#fff;border-radius:12px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+.history-tag-picker h3{margin:0 0 14px;font-size:16px}
+.history-tag-picker select{width:100%;margin-bottom:14px}
+.history-tag-picker-actions{display:flex;justify-content:flex-end;gap:8px}
+.history-tag-picker-actions button{padding:9px 13px}
 .history-tag-edit option{background:#fff;color:#111827;font-weight:400}
 
 </style>
@@ -792,7 +798,24 @@ async function bulkSetReceived(received){
 function historyTagSelectHtml(oid,it){
   const current=String(it.tag||it.personTag||'').trim();
   const choices=[...new Set([...(personTags||[]),...(current?[current]:[])])];
-  return `<select class="person-tag-history history-tag-edit" aria-label="誰の分か（タグを押して変更）" title="タグを押して変更" onchange="editHistoryPersonTag('${esc(oid)}','${esc(it.id)}',this.value)"><option value="" ${!current?'selected':''}>未指定</option>${choices.map(t=>`<option value="${esc(t)}" ${t===current?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<button type="button" class="history-tag-edit" aria-label="タグを押して変更" title="タグを押して変更" onclick="startHistoryTagEdit('${esc(oid)}','${esc(it.id)}')">${esc(current||'未指定')}</button>`;
+}
+function startHistoryTagEdit(oid,iid){
+  if(!confirm('内容を変更しますか？'))return;
+  const order=orders.find(o=>String(o.id)===String(oid));
+  const item=order&&(order.items||[]).find(i=>String(i.id)===String(iid));
+  if(!order||!item)return;
+  const current=String(item.tag||item.personTag||'').trim();
+  const choices=[...new Set([...(personTags||[]),...(current?[current]:[])])];
+  const overlay=document.createElement('div');
+  overlay.className='history-tag-picker-overlay';
+  overlay.innerHTML=`<div class="history-tag-picker" role="dialog" aria-modal="true"><h3>変更する内容を選択</h3><select id="historyTagPickerSelect"><option value="">未指定</option>${choices.map(t=>`<option value="${esc(t)}" ${t===current?'selected':''}>${esc(t)}</option>`).join('')}</select><div class="history-tag-picker-actions"><button type="button" onclick="this.closest('.history-tag-picker-overlay').remove()">キャンセル</button><button type="button" class="primary" onclick="confirmHistoryTagEdit('${esc(oid)}','${esc(iid)}')">変更する</button></div></div>`;
+  document.body.appendChild(overlay);
+}
+function confirmHistoryTagEdit(oid,iid){
+  const value=document.getElementById('historyTagPickerSelect')?.value||'';
+  document.querySelector('.history-tag-picker-overlay')?.remove();
+  editHistoryPersonTag(oid,iid,value);
 }
 async function editHistoryPersonTag(oid,iid,value){
   const order=orders.find(o=>String(o.id)===String(oid));
