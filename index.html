@@ -343,6 +343,16 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 </style>
 
+
+<style id="mobile-history-hide-duplicate-status">
+@media(max-width:700px){
+  /* 商品名・担当者タグの横に出る重複ステータスだけ非表示。右端の操作用タグは残す */
+  .history-mobile-product-row > .item-status{
+    display:none!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <div class="app">
