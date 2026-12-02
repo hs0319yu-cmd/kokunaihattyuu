@@ -1067,10 +1067,10 @@ function normalizeHistoryOrderDate(value){
   return raw;
 }
 function historyPrintMarkup(o){
-  const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??''}));
+  const rows=(o.items||[]).map(x=>({name:x.name||'',tag:String(x.tag||x.personTag||'').trim(),qty:x.qty??''}));
   const date=normalizeHistoryOrderDate(o.date||o.createdAt);
   const blank=Math.max(1,5-rows.length);
-  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
+  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>誰の分か</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.tag||'')}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
 }
 function historyPrintStyles(){
   // 「PDFで保存」と同じ幅・余白・表・赤い社判のデザインを共用。
