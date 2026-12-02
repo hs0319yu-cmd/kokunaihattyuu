@@ -299,7 +299,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <div class="mobile-actionbar" aria-label="スマートフォン用操作">
  <button class="print-action" type="button" onclick="printOrderAndAskHistory()">PDFを印刷</button>
 </div>
-<section class="card history-card" id="orderHistorySection"><div class="history-topbar"><h2 style="margin:0">③ 注文履歴・入荷管理</h2><button type="button" class="history-back-button" onclick="backToOrderEntry()">← 注文画面に戻る</button></div><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectAllOrders" onchange="toggleAllOrderItems(this.checked)"> 全注文の商品を全選択</label><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
+<section class="card history-card" id="orderHistorySection"><div class="history-topbar"><h2 style="margin:0">③ 注文履歴・入荷管理</h2><button type="button" class="history-back-button" onclick="backToOrderEntry()">← 注文画面に戻る</button></div><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="all" selected>全期間</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending" selected>未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectAllOrders" onchange="toggleAllOrderItems(this.checked)"> 全注文の商品を全選択</label><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
 </div>
 
 
@@ -791,10 +791,17 @@ function renderHistory(){
 
   const historyMonths=[...new Set([currentMonth,...orders.map(o=>historyMonthKey(o.date||o.createdAt)).filter(Boolean)])]
     .sort((a,b)=>b.localeCompare(a));
+  const [currentYear,currentMonthNumber]=currentMonth.split('-').map(Number);
+  const previousDate=new Date(currentYear,currentMonthNumber-2,1);
+  const previousMonth=previousDate.getFullYear()+'-'+String(previousDate.getMonth()+1).padStart(2,'0');
   if(monthSelect){
-    monthSelect.innerHTML='<option value="'+currentMonth+'">当月（'+currentMonth.replace('-','年')+'月）</option><option value="all">全期間</option>'+
-      historyMonths.filter(m=>m!==currentMonth).map(m=>'<option value="'+m+'">'+m.replace('-','年')+'月</option>').join('');
-    monthSelect.value=(selectedMonth==='all'||historyMonths.includes(selectedMonth))?selectedMonth:currentMonth;
+    const olderMonths=historyMonths.filter(m=>m!==currentMonth&&m!==previousMonth);
+    monthSelect.innerHTML=
+      '<option value="all">全期間</option>'+
+      '<option value="'+currentMonth+'">当月</option>'+
+      '<option value="'+previousMonth+'">前月</option>'+
+      olderMonths.map(m=>'<option value="'+m+'">'+m.replace('-','年')+'月</option>').join('');
+    monthSelect.value=(selectedMonth==='all'||historyMonths.includes(selectedMonth)||selectedMonth===previousMonth)?selectedMonth:'all';
   }
   const historySuppliers=[...new Set(orders.map(o=>String(o.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
   if(supplierFilter){
