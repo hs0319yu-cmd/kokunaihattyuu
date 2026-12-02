@@ -273,6 +273,50 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .duplicate-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .duplicate-actions button{padding:10px 12px}
 
+
+/* 2026-12 mobile compact card-list layout: keep the existing card structure and handlers */
+@media(max-width:700px){
+  body{padding:0 0 78px!important;font-size:14px}
+  .card{margin:7px 8px!important;padding:10px!important;border-radius:10px}
+  h2{font-size:15px!important;margin-bottom:8px!important}
+  .items{margin-top:5px!important}
+  .items tbody{gap:7px!important}
+  .items tbody tr{
+    grid-template-columns:minmax(0,1fr) 66px!important;
+    gap:6px 8px!important;padding:8px!important;border-radius:9px!important;
+    box-shadow:0 1px 2px rgba(15,23,42,.04)
+  }
+  .items tbody td:first-child{grid-column:1/-1!important}
+  .items .db-controls{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:5px!important;align-items:center
+  }
+  .items .db-search{grid-column:1/-1!important;min-height:36px!important;padding:7px 9px!important;font-size:14px!important}
+  .items .db-help{display:none!important}
+  .items .db-controls select{
+    min-height:35px!important;height:35px!important;margin:0!important;
+    padding:5px 7px!important;font-size:13px!important;border-radius:6px!important
+  }
+  .items tbody td:nth-child(2){grid-column:1!important;grid-row:2!important}
+  .items tbody td:nth-child(3){grid-column:2!important;grid-row:2!important}
+  .items .iname{min-height:36px!important;height:auto!important;padding:6px 8px!important;font-size:14px!important;line-height:1.3}
+  .items .person-tag{min-height:34px!important;height:34px!important;margin-top:4px!important;padding:5px 7px!important;font-size:13px!important}
+  .items tbody td:nth-child(2)::before,.items tbody td:nth-child(3)::before{font-size:10px!important;margin-bottom:2px!important}
+  .items .qty{min-height:36px!important;height:36px!important;padding:5px!important;font-size:15px!important}
+  .items tbody td:nth-child(4){grid-column:1/-1!important;grid-row:3!important;text-align:right!important}
+  .items tbody td:nth-child(4) button{min-height:30px!important;height:30px!important;min-width:42px!important;padding:3px 10px!important}
+  .history-order{padding:8px!important;margin:7px 0!important;border-radius:9px!important}
+  .history-order-head{gap:6px!important;font-size:11px!important}
+  .history-actions{gap:5px!important}
+  .history-actions button{min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
+  .history-mobile-items{gap:6px!important}
+  .history-mobile-item{padding:8px!important;gap:6px!important;border-radius:8px!important}
+  .history-mobile-product{font-size:13px!important;line-height:1.35}
+  .history-mobile-controls{gap:6px!important}
+  .history-mobile-controls button,.history-mobile-controls select{min-height:32px!important;font-size:12px!important}
+  .mobile-actionbar{padding:6px 9px calc(6px + env(safe-area-inset-bottom))!important}
+  .mobile-actionbar button{min-height:44px!important;font-size:14px!important}
+}
 </style>
 </head>
 <body>
@@ -1067,36 +1111,33 @@ function normalizeHistoryOrderDate(value){
   return raw;
 }
 function historyPrintMarkup(o){
-  // 履歴印刷専用。入荷状況は出さず、商品・規格・担当タグ・数量だけをコンパクトに表示。
-  const rows=(o.items||[]).map(x=>{
-    const name=String(x.name||'').trim();
-    const variant=String(x.variant||x.size||x.color||'').trim();
-    const tag=String(x.tag||x.personTag||'').trim();
-    return {name,variant,tag,qty:x.qty??''};
-  });
+  const rows=(o.items||[]).map(x=>({name:x.name||'',qty:x.qty??'',tag:String(x.tag||x.personTag||'').trim()}));
   const date=normalizeHistoryOrderDate(o.date||o.createdAt);
-  return `<div class="history-print-head"><div class="history-print-supplier">${esc(o.supplier||'')}</div><div class="history-print-meta">注文日：${esc(date)}　注文番号：${esc(o.id||'')}　注文者：${esc(o.operator||'')}</div></div><table class="history-print-list"><thead><tr><th>商品名・規格・担当タグ</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td><span class="history-print-name">${esc(x.name)}</span>${x.variant?` <span class="history-print-variant">${esc(x.variant)}</span>`:''}${x.tag?` <span class="history-print-person-tag">${esc(x.tag)}</span>`:''}</td><td class="history-print-qty">${esc(x.qty)}</td></tr>`).join('')}</tbody></table>`;
+  const blank=Math.max(1,5-rows.length);
+  return `<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc(o.supplier||'')} 御中</b></div></div><div style="text-align:right">注文日：${esc(date)}<br>注文番号：${esc(o.id||'')}<br><br>担当：${esc(o.operator||'')}</div></div><p>件名：${esc(o.subject||'')}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}${includePersonTags&&x.tag?'<span class="print-person-tag">'+esc(x.tag)+'</span>':''}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:blank},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc(o.notes||'')}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
 }
 function historyPrintStyles(){
-  // A4に収まるコンパクトな一覧。画面上の履歴・入荷管理UIには影響させない。
+  // 「PDFで保存」と同じ幅・余白・表・赤い社判のデザインを共用。
   return `<style>
-  @page{size:A4 portrait;margin:10mm}
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif}
-  .history-pdf-sheet{width:100%;max-width:190mm;margin:0 auto;padding:0;font-size:10pt;line-height:1.3}
-  .history-print-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:0 0 9px;padding:0 0 6px;border-bottom:1px solid #333}
-  .history-print-supplier{font-size:14pt;font-weight:700;min-width:0;overflow-wrap:anywhere}
-  .history-print-meta{font-size:8.5pt;text-align:right;white-space:normal}
-  .history-print-list{width:100%;border-collapse:collapse;table-layout:fixed}
-  .history-print-list th,.history-print-list td{border:1px solid #c8cdd3;padding:5px 7px;font-size:9.5pt;line-height:1.25;vertical-align:middle}
-  .history-print-list th{background:#f1f3f5;text-align:left;font-weight:700}
-  .history-print-list th:first-child,.history-print-list td:first-child{width:auto}
-  .history-print-list th:last-child,.history-print-list td:last-child{width:18%;text-align:right;white-space:nowrap}
-  .history-print-name{font-weight:600}
-  .history-print-variant{color:#475467}
-  .history-print-person-tag{display:inline-block;margin-left:2px;padding:1px 5px;border-radius:4px;background:#111827;color:#fff;font-size:8pt;font-weight:700;white-space:nowrap;vertical-align:1px}
-  .history-print-qty{font-weight:700}
-  @media print{html,body{width:100%;margin:0}.history-print-list tr{break-inside:avoid;page-break-inside:avoid}}
+  @page{size:A4 portrait;margin:8mm}
+  body{margin:0;color:#111;background:#fff;font-family:"Yu Gothic","Meiryo",sans-serif}
+  .history-pdf-sheet{box-sizing:border-box;width:720px;max-width:720px;padding:22px 24px;background:#fff;color:#111;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+  h1{text-align:center;font-size:21px;border-bottom:2px solid #111;padding-bottom:5px;margin:0 0 10px}
+  .phead{display:flex;justify-content:space-between;gap:12px;margin:9px 0}
+  .pbox{padding:4px 0;min-height:0;display:flex;align-items:center;min-width:0}
+  .p-recipient{display:inline-block;font-size:23px;line-height:1.1;margin-bottom:3px}
+  .pitems{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px}
+  .pitems th,.pitems td{border:1px solid #111;padding:5px 6px;font-size:11px;line-height:1.2;overflow-wrap:anywhere;word-break:break-word}
+  .pitems th{background:#eee}.print-person-tag{display:inline-block;margin-left:7px;padding:1px 6px;border:1px solid #333;border-radius:10px;font-size:9pt;font-weight:700;white-space:nowrap;vertical-align:middle}
+  .pitems th:first-child,.pitems td:first-child{font-size:12px;width:24%}
+  .pitems th:nth-child(2),.pitems td:nth-child(2){width:62%}
+  .pitems th:last-child,.pitems td:last-child{width:14%;white-space:nowrap}
+  .pnote{box-sizing:border-box;width:100%;border:1px solid #111;padding:7px;min-height:42px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pissuer{display:flex;justify-content:flex-end;align-items:flex-end;margin-top:14px;break-inside:avoid;page-break-inside:avoid}
+  .psign{text-align:right;line-height:1.4;font-size:11px;max-width:100%;overflow-wrap:anywhere}
+  .psign .company{font-size:14px;font-weight:700;color:#a00000;border:2px solid #a00000;display:inline-block;padding:4px 7px;margin-bottom:4px;letter-spacing:.05em}
+  .psign strong{font-size:12px}
+  @media print{html,body{width:100%;margin:0}.history-pdf-sheet{break-inside:auto}.pitems tr{break-inside:avoid;page-break-inside:avoid}}
   </style>`;
 }
 function printHistoryOrder(orderId,mode){
@@ -1160,7 +1201,7 @@ function createOrderNumber(){const now=new Date();return 'AUTO-'+now.getFullYear
 
 async function downloadOrderPdf(){
  if(!$('orderNo').value.trim())$('orderNo').value=createOrderNumber();
- if(!buildPrintDocument())return;
+ if(!buildPrintDocument(true))return;
  const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent));
  if(isMobileDevice){
    if(typeof html2pdf==='undefined'){
@@ -1532,13 +1573,13 @@ function getOrderRows(){
    .filter(x=>x.name||x.qty||x.maker);
 }
 
-function buildPrintDocument(){
+function buildPrintDocument(includePersonTags=false){
  if(!$('supplierName').value.trim()||!$('supplierFax').value.trim()){
    alert('仕入れ先名とFAX番号を入力してください。');return false;
  }
  const rows=getOrderRows();
  if(!rows.length){alert('商品名または数量を1件以上入力してください。');return false;}
- $('printarea').innerHTML=`<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc($('supplierName').value)} 御中</b>${esc($('supplierAddress').value)?'<div>'+esc($('supplierAddress').value)+'</div>':''}</div></div><div style="text-align:right">注文日：${esc($('orderDate').value)}<br>注文番号：${esc($('orderNo').value)}<br><br>担当：${esc($('sender').value)}</div></div><p>件名：${esc($('subject').value)}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:Math.max(1,5-rows.length)},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc($('notes').value)}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
+ $('printarea').innerHTML=`<h1>注文書</h1><div class="phead"><div class="pbox" style="width:58%"><div><b class="p-recipient">${esc($('supplierName').value)} 御中</b>${esc($('supplierAddress').value)?'<div>'+esc($('supplierAddress').value)+'</div>':''}</div></div><div style="text-align:right">注文日：${esc($('orderDate').value)}<br>注文番号：${esc($('orderNo').value)}<br><br>担当：${esc($('sender').value)}</div></div><p>件名：${esc($('subject').value)}</p><p>下記の通り注文いたします。</p><table class="pitems"><thead><tr><th>商品名・規格</th><th>数量</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name)}${x.tag?'<span class="print-person-tag">'+esc(x.tag)+'</span>':''}</td><td style="text-align:right">${esc(x.qty)}</td></tr>`).join('')}${Array.from({length:Math.max(1,5-rows.length)},()=>'<tr><td>&nbsp;</td><td></td></tr>').join('')}</tbody></table><div class="pnote"><b>備考</b><br>${esc($('notes').value)}</div><div class="pissuer"><div class="psign"><div class="company">株式会社 竹山商事</div><br><strong>代表取締役 陳 金錬</strong><br>〒861-8035 熊本県熊本市東区御領6丁目3-1<br>TEL：(096)389-5273　FAX：(096)389-5292</div></div>`;
  return true;
 }
 function setSharedStatus(msg){const el=$('sharedStatus');if(el)el.textContent=msg}
