@@ -273,94 +273,102 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 .duplicate-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .duplicate-actions button{padding:10px 12px}
 
+</style>
 
-/* スマホ履歴：PCと同じ一覧テーブルを表示（表示CSSのみ） */
-@media (max-width:700px){
-  #historyList .history-desktop-table{
+<style id="mobile-history-table-compact">
+/* スマホ履歴：PCと同じ表を表示し、列間隔をコンパクトにする。表示CSSのみ */
+@media screen and (max-width:700px){
+  .history-order{padding:8px!important;margin:9px 0!important}
+  .history-order .history-desktop-table{
     display:table!important;
     width:100%!important;
     table-layout:fixed!important;
     border-collapse:collapse!important;
-    margin-top:7px!important;
+    margin-top:8px!important;
     font-size:11px!important;
   }
-  #historyList .history-mobile-items{display:none!important}
-  #historyList .history-desktop-table thead{display:table-header-group!important}
-  #historyList .history-desktop-table tbody{display:table-row-group!important}
-  #historyList .history-desktop-table tr{display:table-row!important}
-  #historyList .history-desktop-table th,
-  #historyList .history-desktop-table td{
+  .history-order .history-desktop-table thead{display:table-header-group!important}
+  .history-order .history-desktop-table tbody{display:table-row-group!important}
+  .history-order .history-desktop-table tr{display:table-row!important}
+  .history-order .history-desktop-table th,
+  .history-order .history-desktop-table td{
     display:table-cell!important;
     box-sizing:border-box!important;
     padding:5px 3px!important;
-    vertical-align:middle!important;
-    overflow-wrap:anywhere!important;
     border:1px solid #d8dee8!important;
+    vertical-align:middle!important;
+    line-height:1.3!important;
+    overflow-wrap:anywhere!important;
   }
-  #historyList .history-desktop-table th{
+  .history-order .history-desktop-table th{
+    background:#f2f5f9!important;
     font-size:10px!important;
+    font-weight:700!important;
     white-space:nowrap!important;
   }
-  #historyList .history-desktop-table th:nth-child(1),
-  #historyList .history-desktop-table td:nth-child(1){width:39%!important}
-  #historyList .history-desktop-table th:nth-child(2),
-  #historyList .history-desktop-table td:nth-child(2){width:21%!important}
-  #historyList .history-desktop-table th:nth-child(3),
-  #historyList .history-desktop-table td:nth-child(3){width:17%!important}
-  #historyList .history-desktop-table th:nth-child(4),
-  #historyList .history-desktop-table td:nth-child(4){width:23%!important}
-  #historyList .history-desktop-table .history-item-name{
+  .history-order .history-desktop-table th:nth-child(1),
+  .history-order .history-desktop-table td:nth-child(1){width:52%!important}
+  .history-order .history-desktop-table th:nth-child(2),
+  .history-order .history-desktop-table td:nth-child(2){width:15%!important}
+  .history-order .history-desktop-table th:nth-child(3),
+  .history-order .history-desktop-table td:nth-child(3){width:17%!important}
+  .history-order .history-desktop-table th:nth-child(4),
+  .history-order .history-desktop-table td:nth-child(4){width:16%!important}
+  .history-order .history-mobile-items{display:none!important}
+  .history-order .history-item-name{
     display:flex!important;
-    align-items:flex-start!important;
+    align-items:center!important;
+    flex-wrap:wrap!important;
     gap:3px!important;
-    flex-wrap:nowrap!important;
+    min-width:0!important;
     font-size:11px!important;
     line-height:1.35!important;
   }
-  #historyList .history-desktop-table .history-item-check{
-    width:14px!important;
-    height:14px!important;
-    flex:0 0 14px!important;
-    margin:1px 0 0!important;
+  .history-order .history-item-name>span:first-of-type{
+    min-width:0!important;
+    flex:1 1 auto!important;
+    overflow-wrap:anywhere!important;
   }
-  #historyList .history-desktop-table .item-status{
-    display:inline-flex!important;
-    padding:2px 4px!important;
+  .history-order .history-item-name small{
     font-size:9px!important;
-    white-space:nowrap!important;
+    line-height:1.25!important;
   }
-  #historyList .history-desktop-table .history-tag-edit{
+  .history-order .history-item-check{
+    width:15px!important;
+    height:15px!important;
+    flex:0 0 15px!important;
+    margin:0 1px 0 0!important;
+  }
+  .history-order .person-tag-history{
+    display:inline-block!important;
     max-width:100%!important;
     padding:3px 4px!important;
-    font-size:10px!important;
+    font-size:9px!important;
+    line-height:1.2!important;
     white-space:normal!important;
     overflow-wrap:anywhere!important;
   }
-  #historyList .history-desktop-table .history-qty-edit{
-    display:block!important;
-    margin:3px 0 0!important;
+  .history-order .history-qty-edit{
+    display:inline-block!important;
+    margin:3px 0 0 2px!important;
     padding:3px 4px!important;
-    min-height:26px!important;
-    font-size:10px!important;
+    min-height:25px!important;
+    font-size:9px!important;
+    line-height:1.2!important;
     white-space:nowrap!important;
   }
-  #historyList .history-desktop-table .status-select{
+  .history-order .status-select{
     display:block!important;
     width:100%!important;
-    max-width:100%!important;
+    max-width:none!important;
     min-width:0!important;
     min-height:30px!important;
     padding:3px 1px!important;
-    font-size:10px!important;
+    font-size:9px!important;
   }
-  #historyList .history-order{padding:7px!important;margin:8px 0!important}
-  #historyList .history-order-head{gap:6px!important}
-  #historyList .history-order-head>div:first-child{font-size:11px!important;line-height:1.45!important}
-  #historyList .history-actions{width:100%!important;gap:5px!important}
-  #historyList .history-actions button{flex:1!important;min-height:32px!important;padding:5px 4px!important;font-size:11px!important}
 }
-
 </style>
+
 </head>
 <body>
 <div class="app">
