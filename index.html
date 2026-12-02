@@ -177,6 +177,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 @media(max-width:700px){.usual-list-launch{right:12px;bottom:78px;min-width:0;padding:12px 16px;font-size:14px}.usual-head{padding:8px 10px}.usual-head h2{font-size:16px}.usual-tools{padding:7px 9px;gap:7px}.usual-tools input{font-size:16px;padding:9px}.usual-items{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:5px}.usual-item{min-height:46px;padding:6px}.usual-item-name{font-size:11px}.usual-item-variant{font-size:9px}.usual-foot{padding:7px;gap:6px}.usual-foot>div{display:flex}.usual-foot button{min-height:38px;padding:7px 9px;font-size:11px}}
 
 .history-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.history-actions button{font-size:12px;padding:7px 9px}
+.history-order-select-label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;margin-right:8px}.history-order-select{width:17px;height:17px;accent-color:#1769aa;vertical-align:middle}
 .history-bulk-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px solid #d7dee7;border-radius:10px;background:#f8fafc}
 .history-bulk-tools label{display:flex;align-items:center;gap:6px;font-weight:600}
 .history-bulk-tools input[type=checkbox],.history-item-check{width:18px;height:18px;accent-color:#1769aa;vertical-align:middle}
@@ -232,7 +233,7 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 <div class="mobile-actionbar" aria-label="スマートフォン用操作">
  <button class="print-action" type="button" onclick="printOrderAndAskHistory()">PDFを印刷</button>
 </div>
-<section class="card history-card" id="orderHistorySection"><h2>③ 注文履歴・入荷管理</h2><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
+<section class="card history-card" id="orderHistorySection"><h2>③ 注文履歴・入荷管理</h2><div class="grid"><div><label>表示する月</label><select id="historyMonthFilter" onchange="renderHistory()"><option value="current">当月</option></select></div><div><label>誰の分か</label><select id="historyPersonFilter" onchange="renderHistory()"><option value="all">すべて</option></select></div><div><label>履歴検索（注文者・仕入れ先・商品・注文番号）</label><input id="historySearch" placeholder="キーワードを入力" oninput="renderHistory()"></div><div><label>メーカー</label><select id="historySupplierFilter" onchange="renderHistory()"><option value="all">すべてのメーカー</option></select></div><div><label>入荷状況</label><select id="historyFilter" onchange="renderHistory()"><option value="all">すべて</option><option value="pending">未入荷あり</option><option value="received">すべて入荷済</option></select></div></div><div class="history-bulk-tools"><label><input type="checkbox" id="historySelectAllOrders" onchange="toggleAllOrderItems(this.checked)"> 全注文の商品を全選択</label><label><input type="checkbox" id="historySelectVisible" onchange="toggleVisibleHistoryItems(this.checked)"> 表示中の商品を全選択</label><span id="historySelectedCount" class="small">選択 0点</span><button type="button" onclick="bulkSetReceived(true)">選択商品を一括で入荷済</button><button type="button" onclick="bulkSetReceived(false)">選択商品を一括で未入荷</button><button type="button" onclick="clearHistorySelection()">選択解除</button></div><div id="historyList"></div><p class="small" id="sharedStatus">共有データベースに接続しています…</p></section>
 </div>
 
 
@@ -616,12 +617,29 @@ function toggleHistoryItemSelection(el){
 function updateHistorySelectionUI(){
   const count=$('historySelectedCount');
   if(count)count.textContent='選択 '+historySelectedItems.size+'点';
-  const all=$('historySelectVisible');
-  if(all){
-    const checks=[...document.querySelectorAll('#historyList .history-item-check')];
-    all.checked=checks.length>0&&checks.every(x=>historySelectedItems.has(historySelectionKey(x.dataset.orderId,x.dataset.itemId)));
-    all.indeterminate=checks.some(x=>historySelectedItems.has(historySelectionKey(x.dataset.orderId,x.dataset.itemId)))&&!all.checked;
+  const checks=[...document.querySelectorAll('#historyList .history-item-check')];
+  const visibleKeys=checks.map(x=>historySelectionKey(x.dataset.orderId,x.dataset.itemId));
+  const visibleSelected=visibleKeys.filter(k=>historySelectedItems.has(k)).length;
+  const visible=$('historySelectVisible');
+  if(visible){
+    visible.checked=visibleKeys.length>0&&visibleSelected===visibleKeys.length;
+    visible.indeterminate=visibleSelected>0&&visibleSelected<visibleKeys.length;
   }
+  const allKeys=orders.flatMap(o=>(o.items||[]).map(it=>historySelectionKey(o.id,it.id)));
+  const allSelected=allKeys.filter(k=>historySelectedItems.has(k)).length;
+  const all=$('historySelectAllOrders');
+  if(all){
+    all.checked=allKeys.length>0&&allSelected===allKeys.length;
+    all.indeterminate=allSelected>0&&allSelected<allKeys.length;
+  }
+  document.querySelectorAll('#historyList .history-order-select').forEach(el=>{
+    const oid=el.dataset.orderId;
+    const its=(orders.find(o=>String(o.id)===String(oid))?.items||[]);
+    const keys=its.map(it=>historySelectionKey(oid,it.id));
+    const n=keys.filter(k=>historySelectedItems.has(k)).length;
+    el.checked=keys.length>0&&n===keys.length;
+    el.indeterminate=n>0&&n<keys.length;
+  });
 }
 function toggleVisibleHistoryItems(checked){
   document.querySelectorAll('#historyList .history-item-check').forEach(el=>{
@@ -630,33 +648,66 @@ function toggleVisibleHistoryItems(checked){
   });
   renderHistory();
 }
+function toggleAllOrderItems(checked){
+  orders.forEach(o=>(o.items||[]).forEach(it=>{
+    const key=historySelectionKey(o.id,it.id);
+    if(checked)historySelectedItems.add(key);else historySelectedItems.delete(key);
+  }));
+  renderHistory();
+}
+function toggleHistoryOrderSelection(el){
+  const oid=String(el.dataset.orderId);
+  const order=orders.find(o=>String(o.id)===oid);
+  (order?.items||[]).forEach(it=>{
+    const key=historySelectionKey(oid,it.id);
+    if(el.checked)historySelectedItems.add(key);else historySelectedItems.delete(key);
+  });
+  renderHistory();
+}
 function clearHistorySelection(){historySelectedItems.clear();renderHistory();}
+let historyBulkSaving = false;
 async function bulkSetReceived(received){
+  if(historyBulkSaving)return;
   const selected=[...historySelectedItems];
   if(!selected.length){alert('商品を選択してください。');return;}
-  if(!confirm('選択した'+selected.length+'点を「'+(received?'入荷済':'未入荷')+'」に変更しますか？'))return;
-  let success=0,failed=0;
+  const changes=[];
   for(const key of selected){
-    const [oid,iid]=key.split('::');
-    try{
-      const order=orders.find(o=>String(o.id)===oid);
-      const item=order&&order.items.find(i=>String(i.id)===iid);
-      if(!item)continue;
-      const previous=!!item.received;
-      item.received=received;saveSharedCache();
-      try{
-        await apiCall('setReceived',{orderId:oid,itemId:iid,received});
-        success++;
-      }catch(saveError){
-        item.received=previous;saveSharedCache();
-        failed++;
-      }
-    }catch(e){failed++;}
+    const sep=key.indexOf('::');
+    const oid=key.slice(0,sep),iid=key.slice(sep+2);
+    const order=orders.find(o=>String(o.id)===oid);
+    const item=order&&(order.items||[]).find(i=>String(i.id)===iid);
+    if(item&&!!item.received!==!!received){
+      changes.push({orderId:oid,itemId:iid,previous:!!item.received,item});
+    }
   }
-  historySelectedItems.clear();
+  if(!changes.length){setSharedStatus('選択した商品はすでに指定の入荷状況です');return;}
+  if(!confirm('選択した'+changes.length+'点を「'+(received?'入荷済':'未入荷')+'」に変更しますか？'))return;
+
+  // 先に対象商品をまとめて画面・端末キャッシュへ反映する。
+  historyBulkSaving=true;
+  changes.forEach(x=>{x.item.received=!!received;});
+  saveSharedCache();
   renderHistory();
-  setSharedStatus('一括更新：成功 '+success+'点'+(failed?'／失敗 '+failed+'点':''));
-  if(failed)alert(failed+'点の保存に失敗しました。通信状態を確認して再度変更してください。');
+  setSharedStatus(changes.length+'点の入荷状況を画面に反映しました。共有先へ一括保存中…');
+  try{
+    // 商品数にかかわらず、共有サーバーへの通信は1回だけ。
+    await apiCall('setReceivedBulk',{
+      updates:changes.map(x=>({orderId:x.orderId,itemId:x.itemId,received:!!received}))
+    });
+    historySelectedItems.clear();
+    saveSharedCache();
+    renderHistory();
+    setSharedStatus(changes.length+'点を1回の通信で共有保存しました');
+  }catch(e){
+    // 一括保存が失敗した場合は、対象全商品を変更前の状態へ戻す。
+    changes.forEach(x=>{x.item.received=x.previous;});
+    saveSharedCache();
+    renderHistory();
+    setSharedStatus('一括保存に失敗したため、変更前の状態に戻しました');
+    alert('一括保存に失敗しました。変更した'+changes.length+'点をすべて元の状態に戻しました。\n'+e.message);
+  }finally{
+    historyBulkSaving=false;
+  }
 }
 
 function renderHistory(){
@@ -704,7 +755,7 @@ function renderHistory(){
       (f==='all'||(f==='pending'&&!done)||(f==='received'&&done));
   });
 
-  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> ${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
+  $('historyList').innerHTML=list.length?list.map(({order:o,items})=>`<div class="history-order"><div class="history-order-head"><div><label class="history-order-select-label"><input type="checkbox" class="history-order-select" data-order-id="${esc(o.id)}" onchange="toggleHistoryOrderSelection(this)"> この注文を全選択</label> <b>注文番号：${esc(o.id)}</b><br>${esc(o.createdAt?new Date(o.createdAt).toLocaleString('ja-JP'):o.date)}　注文者：${esc(o.operator||'未入力')}　仕入れ先：${esc(o.supplier)}</div><div class="history-actions"><button type="button" onclick="printHistoryOrder('${esc(o.id)}','print')">履歴印刷</button><button class="danger" onclick="deleteOrder('${esc(o.id)}')">履歴削除</button></div></div><table class="history-table history-desktop-table"><thead><tr><th>商品名</th><th>誰の分か</th><th>数量</th><th>入荷状況</th></tr></thead><tbody>${items.map(it=>`<tr><td><div class="history-item-name"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}><span>${esc(it.name)}</span><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div></td><td>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</td><td><span>${esc(it.qty||'未入力')}</span> <button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')" style="margin-left:6px;padding:4px 8px;font-size:12px">数量変更</button></td><td><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></td></tr>`).join('')}</tbody></table><div class="history-mobile-items">${items.map(it=>`<div class="history-mobile-item"><div class="history-mobile-product-row"><div class="history-mobile-product"><input type="checkbox" class="history-item-check" data-order-id="${esc(o.id)}" data-item-id="${esc(it.id)}" onchange="toggleHistoryItemSelection(this)" ${historyItemSelected(o.id,it.id)?'checked':''}> ${esc(it.name)}</div><span class="item-status ${it.received?'received':'pending'}">${it.received?'入荷済':'未入荷'}</span></div><div class="history-mobile-meta"><span class="history-mobile-label">誰の分か</span>${(it.tag||it.personTag)?`<b class="person-tag-history">${esc(it.tag||it.personTag)}</b>`:'<span class="small">未指定</span>'}</div><div class="history-mobile-controls"><div><span class="history-mobile-label">数量</span><strong>${esc(it.qty||'未入力')}</strong><button type="button" class="history-qty-edit" onclick="editHistoryQuantity('${esc(o.id)}','${esc(it.id)}')">数量変更</button></div><label><span class="history-mobile-label">入荷状況</span><select class="status-select" aria-label="入荷状況" onchange="setReceived('${esc(o.id)}','${esc(it.id)}',this.value)"><option value="0" ${!it.received?'selected':''}>未入荷</option><option value="1" ${it.received?'selected':''}>入荷済</option></select></label></div></div>`).join('')}</div></div>`).join(''):'<p class="small">該当する注文履歴はありません。</p>';
   updateHistorySelectionUI();
 }
 async function editHistoryQuantity(oid,iid){
