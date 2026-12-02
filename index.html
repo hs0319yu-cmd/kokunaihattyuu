@@ -682,7 +682,7 @@ function duplicateProductIdentity(value,makerValue){
  // 品番表記（例: W-R / W-R3 / W-R1）を比較用文字列から除去。
  // 商品名・規格・サイズなどの属性は残すため、異なる商品は一致しない。
  const withoutItemCodes=v=>String(v||'')
-  .replace(/[A-Za-z]{1,6}[-ー－][A-Za-z0-9-]{1,8}/g,' ')
+  .replace(/[A-Za-z]{1,6}[-ー－][A-Za-z0-9-]{0,8}/g,' ')
   .replace(/\s+/g,' ').trim();
  const target=normalizeAlias(withoutItemCodes(value)),maker=norm(makerValue);
  if(!target)return null;
