@@ -343,6 +343,19 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 </style>
 
+<style id="mobile-history-jump-follow">
+@media(max-width:700px){
+  .mobile-history-jump.is-following{
+    position:fixed!important;
+    top:8px!important;
+    left:10px!important;
+    width:calc(100% - 20px)!important;
+    margin:0!important;
+    z-index:1000!important;
+    box-shadow:0 3px 12px #0003!important;
+  }
+}
+</style>
 
 <style id="mobile-history-hide-duplicate-status">
 @media(max-width:700px){
@@ -431,6 +444,35 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 </div>
 
 <div class="printarea" id="printarea"></div>
+<script id="mobile-history-jump-follow-script">
+(function(){
+  const button=document.querySelector('.mobile-history-jump');
+  const orderSection=document.getElementById('orderEntrySection');
+  if(!button||!orderSection)return;
+  let ticking=false;
+  function updateHistoryJumpFollow(){
+    ticking=false;
+    if(window.innerWidth>700){
+      button.classList.remove('is-following');
+      return;
+    }
+    const buttonRect=button.getBoundingClientRect();
+    const sectionRect=orderSection.getBoundingClientRect();
+    const buttonHeight=button.offsetHeight||50;
+    const shouldFollow=buttonRect.top<8 && sectionRect.bottom>buttonHeight+16;
+    button.classList.toggle('is-following',shouldFollow);
+  }
+  function requestUpdate(){
+    if(ticking)return;
+    ticking=true;
+    window.requestAnimationFrame(updateHistoryJumpFollow);
+  }
+  window.addEventListener('scroll',requestUpdate,{passive:true});
+  window.addEventListener('resize',requestUpdate);
+  window.addEventListener('load',requestUpdate);
+  requestUpdate();
+})();
+</script>
 <script src="./config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
