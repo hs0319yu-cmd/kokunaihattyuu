@@ -857,6 +857,16 @@ function applyMakerToSupplier(maker,applyToRows=true){
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+function formatDuplicateOrderDate(value){
+ if(!value)return '不明';
+ // YYYY-MM-DD形式は文字列のまま扱い、タイムゾーンによる日付ずれを防ぐ。
+ const raw=String(value).trim();
+ const direct=raw.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+ if(direct)return `${direct[1]}/${String(direct[2]).padStart(2,'0')}/${String(direct[3]).padStart(2,'0')}`;
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return raw;
+ return `${date.getFullYear()}/${String(date.getMonth()+1).padStart(2,'0')}/${String(date.getDate()).padStart(2,'0')}`;
+}
 function duplicateProductIdentity(value,makerValue){
  // 品番・空白・全角半角などの表記揺れを除いた比較用商品名。
  const withoutItemCodes=v=>String(v||'')
@@ -919,7 +929,7 @@ function duplicateCheckDialog(matches){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.className='duplicate-check-overlay';
   const shell=document.createElement('div');shell.className='duplicate-check-box';
-  const rows=matches.map(m=>`<div class="duplicate-match"><b>${esc(m.item.name)}</b><br>注文日：${esc(m.order.date||'不明')}　注文者：${esc(m.order.operator||'不明')}<br>仕入先：${esc(m.order.supplier||'不明')}　数量：${esc(m.item.qty||'')}<br><span class="small">注文番号：${esc(m.order.id||'')}</span></div>`).join('');
+  const rows=matches.map(m=>`<div class="duplicate-match"><b>${esc(m.item.name)}</b><br>注文日：${esc(formatDuplicateOrderDate(m.order.date))}　注文者：${esc(m.order.operator||'不明')}<br>仕入先：${esc(m.order.supplier||'不明')}　数量：${esc(m.item.qty||'')}<br><span class="small">注文番号：${esc(m.order.id||'')}</span></div>`).join('');
   shell.innerHTML=`<h3>過去に同じ商品の未入荷があります</h3><p>商品名・サイズ・色などが一致する未入荷履歴が見つかりました。重複注文にご注意ください。</p><div class="duplicate-match-list">${rows}</div><div class="duplicate-actions"><button type="button" data-act="history">注文履歴を見る</button><button type="button" class="green" data-act="continue">このまま注文する</button><button type="button" data-act="cancel">キャンセル</button></div>`;
   overlay.appendChild(shell);document.body.appendChild(overlay);
   shell.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
