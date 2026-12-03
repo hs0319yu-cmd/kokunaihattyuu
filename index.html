@@ -91,13 +91,21 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 @media(min-width:701px){.mobile-actionbar{display:none!important}}
 @media print{
- @page{size:A4 portrait;margin:8mm}
+ @page{size:A4 portrait;margin:14mm}
  html,body{width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;color:#000!important}
  /* visibility:hidden だけだと画面全体のレイアウト領域が印刷に残り、空白ページが発生する。
     印刷時は発注書以外の要素を display:none にして、発注書だけを通常フローで印刷する。 */
  body > .app{display:none!important}
  body > #printarea{display:block!important;visibility:visible!important;position:static!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;break-after:auto!important;page-break-after:auto!important;font-family:"Yu Gothic","Meiryo",sans-serif;font-size:9pt;line-height:1.15}
- #printarea *{visibility:visible!important}
+ #printarea *{visibility:visible!important;box-sizing:border-box}
+ /* A4 100%印刷でも左右が切れないよう、印刷可能幅より内側に収める */
+ body > #printarea{width:100%!important;max-width:182mm!important;margin-left:auto!important;margin-right:auto!important;padding:0!important;box-sizing:border-box!important}
+ #printarea .phead{gap:8mm;min-width:0}
+ #printarea .phead>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #printarea .pitems{width:100%!important;max-width:100%!important;table-layout:fixed!important}
+ #printarea .pitems th,#printarea .pitems td{overflow-wrap:anywhere;word-break:break-word}
+ #printarea .pnote{width:100%;max-width:100%;overflow-wrap:anywhere}
+ #printarea .pissuer{max-width:100%}
  #printarea h1{text-align:center;font-size:18pt;border-bottom:1.5px solid #000;padding-bottom:4px;margin:0 0 8px}
  #printarea .phead{display:flex;justify-content:space-between;margin:8px 0}
  #printarea .pbox{border:0;padding:5px 0;min-height:0;display:flex;align-items:center}
