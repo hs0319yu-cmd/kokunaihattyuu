@@ -342,21 +342,6 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
   }
 }
 </style>
-
-<style id="mobile-history-jump-follow">
-@media(max-width:700px){
-  .mobile-history-jump.is-following{
-    position:fixed!important;
-    top:8px!important;
-    left:10px!important;
-    width:calc(100% - 20px)!important;
-    margin:0!important;
-    z-index:1000!important;
-    box-shadow:0 3px 12px #0003!important;
-  }
-}
-</style>
-
 <style id="mobile-history-hide-duplicate-status">
 @media(max-width:700px){
   /* 商品名・担当者タグの横に出る重複ステータスだけ非表示。右端の操作用タグは残す */
@@ -381,6 +366,21 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
 }
 </style>
 
+<style id="mobile-history-jump-follow">
+@media(max-width:700px){
+  .mobile-history-jump.is-following{
+    position:fixed!important;
+    top:8px!important;
+    left:10px!important;
+    width:calc(100% - 20px)!important;
+    margin:0!important;
+    z-index:1000!important;
+    box-shadow:0 3px 12px #0003!important;
+  }
+  .mobile-history-jump-placeholder{display:none;height:0}
+  .mobile-history-jump-placeholder.is-active{display:block}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -449,27 +449,69 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
   const button=document.querySelector('.mobile-history-jump');
   const orderSection=document.getElementById('orderEntrySection');
   if(!button||!orderSection)return;
+
+  const placeholder=document.createElement('div');
+  placeholder.className='mobile-history-jump-placeholder';
+  button.parentNode.insertBefore(placeholder,button);
+
+  let following=false;
   let ticking=false;
-  function updateHistoryJumpFollow(){
+  let buttonDocumentTop=0;
+
+  function measure(){
+    const wasFollowing=following;
+    if(wasFollowing){
+      button.classList.remove('is-following');
+      placeholder.classList.remove('is-active');
+      following=false;
+    }
+    buttonDocumentTop=button.getBoundingClientRect().top+window.scrollY;
+    if(wasFollowing){
+      placeholder.style.height=button.offsetHeight+'px';
+      placeholder.classList.add('is-active');
+      button.classList.add('is-following');
+      following=true;
+    }
+  }
+
+  function update(){
     ticking=false;
     if(window.innerWidth>700){
-      button.classList.remove('is-following');
+      if(following){
+        button.classList.remove('is-following');
+        placeholder.classList.remove('is-active');
+        following=false;
+      }
       return;
     }
-    const buttonRect=button.getBoundingClientRect();
-    const sectionRect=orderSection.getBoundingClientRect();
     const buttonHeight=button.offsetHeight||50;
-    const shouldFollow=buttonRect.top<8 && sectionRect.bottom>buttonHeight+16;
-    button.classList.toggle('is-following',shouldFollow);
+    const sectionBottom=orderSection.getBoundingClientRect().bottom;
+    const shouldFollow=window.scrollY>=buttonDocumentTop-8 &&
+                       sectionBottom>buttonHeight+16;
+    if(shouldFollow===following)return;
+
+    if(shouldFollow){
+      placeholder.style.height=button.offsetHeight+'px';
+      placeholder.classList.add('is-active');
+      button.classList.add('is-following');
+      following=true;
+    }else{
+      button.classList.remove('is-following');
+      placeholder.classList.remove('is-active');
+      following=false;
+    }
   }
+
   function requestUpdate(){
     if(ticking)return;
     ticking=true;
-    window.requestAnimationFrame(updateHistoryJumpFollow);
+    window.requestAnimationFrame(update);
   }
+
   window.addEventListener('scroll',requestUpdate,{passive:true});
-  window.addEventListener('resize',requestUpdate);
-  window.addEventListener('load',requestUpdate);
+  window.addEventListener('resize',function(){measure();requestUpdate();});
+  window.addEventListener('load',function(){measure();requestUpdate();});
+  measure();
   requestUpdate();
 })();
 </script>
