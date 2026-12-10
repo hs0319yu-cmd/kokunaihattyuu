@@ -389,6 +389,28 @@ button{border:0;border-radius:8px;padding:10px 15px;font:inherit;font-weight:700
   .mobile-history-jump-placeholder.is-active{display:block}
 }
 </style>
+
+<style id="japanese-ime-entry">
+/* 日本語入力欄は、対応ブラウザでは日本語IMEを有効にする */
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="date"]):not([type="number"]),
+textarea,
+[contenteditable="true"] {
+  ime-mode: active;
+}
+</style>
+<script id="japanese-ime-entry-init">
+/* 動的に追加される検索欄・商品名欄も含め、日本語入力欄として扱う */
+document.addEventListener('focusin', function (event) {
+  const el = event.target;
+  if (!el || !el.matches) return;
+  if (el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="date"]):not([type="number"]), textarea, [contenteditable="true"]')) {
+    el.setAttribute('lang', 'ja');
+    el.setAttribute('inputmode', 'text');
+    el.style.imeMode = 'active';
+  }
+}, true);
+</script>
+
 </head>
 <body>
 <div class="app">
